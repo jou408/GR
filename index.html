@@ -396,8 +396,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 
     <script>
         const STORAGE_KEYS = {
-            sites: "gr_ai_sites_v5",
-            workOrders: "gr_ai_workOrders_v5"
+            sites: "gr_ai_sites_v6",
+            workOrders: "gr_ai_workOrders_v6"
         };
 
         const DEFAULT_SITES = [
@@ -825,7 +825,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           { name: "INV安裝", phase: "DC 系統", note: "INV 機體配置於後側線槽上方與主樑下方空間，含 M12 螺栓點位與垂接線管。" },
           { name: "步道安裝", phase: "安全與走道", note: "由 AA 側立柱外伸 600mm 挑梁配下方斜撐，鎖上長橫梁、走道檩條、M8 螺栓點位與走道鋼板網。" },
           { name: "安全母鎖安裝", phase: "安全與走道", note: "於走道上方主樑尾端預留孔位安裝扣環並穿設安全母索。" },
-          { name: "AC結線", phase: "AC 與 PCU 站", note: "INV 交流側結線匯集至離 PCU 站最近基樁，再由該基樁下方走 HDPE 軟管拉 AC 線至 PCU 站。" },
+          { name: "AC結線", phase: "AC 與 PCU 站", note: "INV 交流側結線直接收束於線槽內，至離 PCU 站最近基樁處沿基樁下接 HDPE 軟管拉線至 PCU 站。" },
           { name: "PCU站基樁打設", phase: "AC 與 PCU 站", note: "於 PCU 站區完成高架支撐基樁打設。" },
           { name: "平台水泥澆置", phase: "AC 與 PCU 站", note: "澆置混凝土平台、左側樓梯、菱格網圍籬與前緣基樁旁（+0.2）接地系統。" },
           { name: "櫃體安裝", phase: "AC 與 PCU 站", note: "依配置圖吊裝 4 座平行櫃體／變壓器（TR）、銅排與前緣避雷針及後緣監控設備。" },
@@ -1244,7 +1244,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         rearTray.position.set(arrayCenterX, invSupportY, invSupportZ);
         groups[9].add(rearTray);
 
-        // 11. INV安裝：移至紅框標示的上方位置（後側線槽上方與主樑下方空間）
+        // 11. INV安裝：配置於後側線槽上方與主樑下方空間
         xs.slice(1, -1).forEach(x => {
           const invH = 0.32;
           const invZ = invSupportZ - 0.10;
@@ -1330,18 +1330,20 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         const frontEdgeZ = pcuZ - padD * 0.5;
         const backEdgeZ = pcuZ + padD * 0.5;
 
+        // 14. AC結線：直接收束於線槽內，於離 PCU 站最近基樁處沿基樁下接 HDPE 管拉線至 PCU 站
         const nearestPileX = xs[xs.length - 1];
         const nearestPileZ = aaZ;
-        const acHeader = new THREE.Mesh(new THREE.BoxGeometry(nearestPileX + 7.926, 0.075, 0.11), matAC);
-        acHeader.position.set((nearestPileX - 7.926) * 0.5, aaBeamY - 0.70, aaZ + 0.22);
-        groups[13].add(acHeader);
-
-        const acDownPile = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, pileTopY - 0.1, 10), matAC);
-        acDownPile.position.set(nearestPileX + 0.22, pileTopY * 0.5, nearestPileZ);
-        groups[13].add(acDownPile);
-
         const riserBaseX = leftEdgeX + 0.35;
         const riserBaseZ = pcuZ + 0.55;
+
+        const trayToPileCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(nearestPileX, invSupportY, invSupportZ),
+          new THREE.Vector3(nearestPileX + 0.22, invSupportY - 0.12, nearestPileZ),
+          new THREE.Vector3(nearestPileX + 0.22, pileTopY, nearestPileZ),
+          new THREE.Vector3(nearestPileX + 0.22, 0.12, nearestPileZ)
+        ]);
+        const acDownPile = new THREE.Mesh(new THREE.TubeGeometry(trayToPileCurve, 18, 0.042, 8, false), matAC);
+        groups[13].add(acDownPile);
 
         const hdpeCurve = new THREE.CatmullRomCurve3([
           new THREE.Vector3(nearestPileX + 0.22, 0.12, nearestPileZ),
@@ -1355,6 +1357,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         const acInPipe = new THREE.Mesh(new THREE.TubeGeometry(hdpeCurve, 28, 0.032, 8, false), matAC);
         groups[13].add(acInPipe);
 
+        // 15. PCU站基樁打設
         [
           [-2.4, -1.6], [0, -1.6], [2.4, -1.6],
           [-2.4, 1.6], [0, 1.6], [2.4, 1.6]
@@ -1364,6 +1367,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           groups[14].add(p);
         });
 
+        // 16. 平台水泥澆置
         const pad = new THREE.Mesh(new THREE.BoxGeometry(padW, 0.28, padD), matConcrete);
         pad.position.set(pcuX, padY, pcuZ);
         groups[15].add(pad);
@@ -1415,6 +1419,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         groundDown.position.set(pcuX + 0.20, padTopY * 0.5, pcuZ - 1.6);
         groups[15].add(groundDown);
 
+        // 17. 櫃體安裝
         const parallelCabZ = pcuZ - 0.35;
         const cabConfigs = [
           { ox: -1.95, oz: parallelCabZ, w: 1.05, h: 1.85, d: 1.15 },
@@ -1458,6 +1463,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         rearSignalRun.position.set(pcuX + 0.1, padTopY + 0.06, backEdgeZ - 0.32);
         groups[16].add(rearSignalRun);
 
+        // 18. AC進線
         const riserCurve = new THREE.CatmullRomCurve3([
           new THREE.Vector3(riserBaseX, 0.08, riserBaseZ),
           new THREE.Vector3(riserBaseX, padTopY * 0.5, riserBaseZ),
