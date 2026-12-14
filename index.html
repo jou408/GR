@@ -191,8 +191,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                     <label class="block text-slate-400 text-xs mb-1">承攬廠商篩選</label>
                     <select id="filterVendor" onchange="renderBillingTable()" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-xs font-mono">
                         <option value="ALL">全部廠商</option>
-                        <option value="立誠營造工程">立誠營造工程</option>
-                        <option value="綠能機電實業">綠能機電實業</option>
+                        <option value="XX營造工程">XX營造工程</option>
+                        <option value="XX機電實業">XX機電實業</option>
                     </select>
                 </div>
                 <div class="flex items-end">
@@ -303,7 +303,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-slate-400 text-xs mb-1">承攬廠商名稱</label>
-                        <input type="text" id="woVendor" required placeholder="例: 立誠營造工程" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                        <input type="text" id="woVendor" required placeholder="例: XX營造工程" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
                     </div>
                     <div>
                         <label class="block text-slate-400 text-xs mb-1">場域 / 施工區段</label>
@@ -402,12 +402,12 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         const DEFAULT_SITES = [
             { id: "CY-001", name: "嘉義布袋示範案場", status: "營運中 (發電中)", progress: 100, kw: 480.2, temp: 27.1, do: 6.4, health: "正常", owner: "張工程師" },
             { id: "TN-002", name: "台南七股光電漁場", status: "營運中 (發電中)", progress: 100, kw: 620.5, temp: 28.3, do: 5.8, health: "需注意 (逆變器溫升)", owner: "林主任" },
-            { id: "YL-003", name: "雲林口湖養殖專區", status: "施工中：主樑與V型斜撐組立", progress: 65, kw: 0, temp: 26.5, do: 6.9, health: "施工中", owner: "王工" }
+            { id: "YL-003", name: "雲林口湖養殖專區", status: "施工中：主樑與V型斜撐組立", progress: 65, kw: 0, temp: 26.5, do: 6.9, health: "施工中", owner: "王工程師" }
         ];
 
         const DEFAULT_WORK_ORDERS = [
-            { id: "WO-2026-01", site: "雲林口湖養殖專區", vendor: "立誠營造工程", zone: "#1 ~ #20", item: "#42 鋼構組立與 V 型抗風斜撐鎖固", workers: 12, leader: "王工", status: "施工中", date: "2026-11-04", beforeImg: "施工前_地質夯實.jpg", afterImg: "施工後_鋼構立柱.jpg" },
-            { id: "WO-2026-02", site: "嘉義布袋示範案場", vendor: "綠能機電實業", zone: "#21 ~ #40", item: "B 區水下溶氧感測器校正與維護", workers: 4, leader: "張工程師", status: "已審核歸檔", date: "2026-11-03", beforeImg: "維護前_感測器附著物.jpg", afterImg: "維護後_校正完成.jpg" }
+            { id: "WO-2026-01", site: "雲林口湖養殖專區", vendor: "XX營造工程", zone: "#1 ~ #20", item: "#42 鋼構組立與 V 型抗風斜撐鎖固", workers: 12, leader: "王工程師", status: "施工中", date: "2026-11-04", beforeImg: "施工前_地質夯實.jpg", afterImg: "施工後_鋼構立柱.jpg" },
+            { id: "WO-2026-02", site: "嘉義布袋示範案場", vendor: "XX機電實業", zone: "#21 ~ #40", item: "B 區水下溶氧感測器校正與維護", workers: 4, leader: "張工程師", status: "已審核歸檔", date: "2026-11-03", beforeImg: "維護前_感測器附著物.jpg", afterImg: "維護後_校正完成.jpg" }
         ];
 
         function loadStoredArray(key, fallback) {
