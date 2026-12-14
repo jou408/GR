@@ -3,957 +3,916 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>18道施工工序展示</title>
+<title> AI 智慧監控與建置</title>
+<title>AI 智慧監控與建置</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
 <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
 :root{
   --bg:#0f172a; --panel:#1e293b; --line:#334155; --fg:#f8fafc; --muted:#94a3b8;
-  --accent:#10b981;
+  --accent:#10b981; --ok:#38bdf8;
   --f-body:"Noto Sans TC",system-ui,sans-serif;
   --f-mono:"JetBrains Mono",monospace;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.6}
 </style>
 </head>
 <body class="bg-slate-950 text-slate-100 flex flex-col h-screen overflow-hidden">
 
-  <header class="bg-slate-900 border-b border-slate-800 px-5 py-3 flex justify-between items-center shrink-0">
-    <div>
-      <h1 class="text-base lg:text-lg font-bold tracking-wide text-white">AI 智慧監控與建置</h1>
-      <p class="text-xs text-slate-400">18道施工工序展示</p>
-    </div>
-    <div class="font-mono text-xs text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-3 py-1.5 rounded-lg">
-      2x7 PILES · TORQUE INSPECTOR
-    </div>
-  </header>
-
-  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
-    <!-- 左側 3D 畫布 -->
-    <div class="col-span-12 lg:col-span-8 relative h-full bg-[#0a111e]" id="stage">
-      <canvas id="c" aria-label="18道施工工序展示 3D 模型" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
-
-      <div class="absolute left-4 top-4 pointer-events-none bg-slate-900/90 backdrop-blur-sm px-4 py-3 rounded-xl border border-slate-800 shadow-lg">
-        <div class="text-[11px] font-mono text-emerald-400">CONSTRUCTION SEQUENCE · 2×7 SINGLE TILT 10°</div>
-        <div id="hudTitle" class="text-lg font-bold text-white mt-0.5">18. AC進線</div>
-      </div>
-
-      <!-- 點擊螺絲／螺栓扭力規範浮窗 -->
-      <div id="torqueCard" class="hidden absolute right-4 top-4 z-20 w-72 bg-slate-900/95 backdrop-blur-md border border-amber-400/50 rounded-xl p-4 shadow-2xl">
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <div id="tqCode" class="font-mono text-xs font-semibold text-amber-400">FASTENER SPEC</div>
-            <div id="tqTitle" class="text-base font-bold text-white mt-0.5">螺栓規格</div>
-          </div>
-          <button id="closeTorque" type="button" class="text-slate-400 hover:text-white text-xs px-2 py-0.5 rounded bg-slate-800 border border-slate-700">關閉</button>
+    <!-- 頂部導覽列 -->
+    <header class="bg-slate-900 border-b border-slate-800 px-6 py-3 flex justify-between items-center z-50 shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="bg-emerald-500/20 p-2 rounded-xl border border-emerald-500/40">
+                <i class="fa-solid fa-solar-panel text-emerald-400 text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-wider"> AI 智慧監控與建置</h1>
+                <h1 class="text-lg font-bold tracking-wider">AI 智慧監控與建置</h1>
+                <p class="text-xs text-slate-400">Agrivoltaics Symbiosis & IoT Operations Platform</p>
+            </div>
         </div>
-        <div class="mt-2.5 px-3 py-2 rounded-lg bg-amber-950/50 border border-amber-500/30">
-          <div class="text-[11px] text-amber-300/80">打設扭矩值</div>
-          <div id="tqValue" class="font-mono text-sm font-bold text-amber-300 mt-0.5">-- N·m</div>
+        <div class="flex space-x-2">
+            <button onclick="switchMainTab('anim')" id="btn-tab-anim" class="px-4 py-2 bg-emerald-600 rounded-lg text-sm font-medium transition hover:bg-emerald-500 shadow-lg shadow-emerald-900/35 text-slate-950 font-bold">
+                <i class="fa-solid fa-cubes mr-1.5"></i> 3D 案場建置模擬
+            </button>
+            <button onclick="switchMainTab('dashboard')" id="btn-tab-dashboard" class="px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm font-medium transition hover:bg-slate-700 text-slate-300">
+                <i class="fa-solid fa-chart-line mr-1.5"></i> 多案場 IoT 與檢修
+            </button>
+            <button onclick="openModal('billingModal')" class="px-4 py-2 bg-amber-600 hover:bg-amber-500 rounded-lg text-sm font-bold text-slate-950 transition shadow-lg shadow-amber-900/35 flex items-center">
+                <i class="fa-solid fa-file-excel mr-1.5"></i> 請款與派工彙整後台
+            </button>
         </div>
-        <p id="tqNote" class="text-xs text-slate-300 mt-2.5 leading-relaxed mb-0"></p>
-      </div>
+    </header>
 
-      <!-- 視角切換 -->
-      <div class="absolute left-4 bottom-20 flex flex-col gap-1.5">
-        <button type="button" data-v="iso" class="view-btn px-3 py-1.5 bg-emerald-600 text-slate-950 font-bold text-xs rounded-md border border-slate-700 text-left font-mono">全場斜視</button>
-        <button type="button" data-v="joint" class="view-btn px-3 py-1.5 bg-slate-900/90 hover:bg-slate-800 text-xs rounded-md border border-slate-700 text-left font-mono">樁頂螺桿/螺栓特寫</button>
-        <button type="button" data-v="inv" class="view-btn px-3 py-1.5 bg-slate-900/90 hover:bg-slate-800 text-xs rounded-md border border-slate-700 text-left font-mono">INV/走道/母索</button>
-        <button type="button" data-v="pcu" class="view-btn px-3 py-1.5 bg-slate-900/90 hover:bg-slate-800 text-xs rounded-md border border-slate-700 text-left font-mono">PCU 站區</button>
-      </div>
+    <!-- 主要內容區 -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 relative">
 
-      <!-- 圖例 -->
-      <div class="absolute left-4 bottom-4 flex flex-wrap gap-3 text-xs text-slate-300 bg-slate-900/85 px-3 py-2 rounded-lg border border-slate-800 pointer-events-none">
-        <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-slate-400 mr-1"></span>PHC樁(2×7)/法蘭/鋼構</span>
-        <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-amber-400 mr-1"></span>螺桿/可點選壓碼鎖點/DC/INV</span>
-        <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-400 mr-1"></span>走道網/安全母索/接地</span>
-        <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-sky-400 mr-1"></span>AC/HDPE/PCU 4櫃體/避雷針</span>
-      </div>
+        <!---------------- 模組一：3D 建置動畫介面 ---------------->
+        <section id="section-anim" class="col-span-12 grid grid-cols-1 lg:grid-cols-12 h-full absolute inset-0 bg-slate-950 z-10">
+            <!-- 左側 3D 畫布與 HUD -->
+            <div class="col-span-12 lg:col-span-8 relative h-full bg-[#0a111e]" id="stage">
+                <canvas id="c" aria-label="漁電共生案場 3D 模型" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+                <div class="absolute left-4 top-4 pointer-events-none flex flex-col gap-1.5 bg-slate-900/90 backdrop-blur-sm p-4 rounded-2xl border border-slate-800 shadow-xl">
+                    <span class="text-xs font-mono tracking-widest text-emerald-400 uppercase">Interactive 3D Simulation</span>
+                    <h2 class="text-xl font-bold text-white">漁電共生案場生命週期模擬</h2>
+                </div>
+                <div class="absolute right-4 top-4 font-mono text-xs text-emerald-400 border border-emerald-500/40 bg-emerald-950/60 px-3 py-1.5 rounded-lg shadow-inner">
+                    <i class="fa-solid fa-circle text-[8px] animate-pulse mr-1.5"></i> 3D 渲染運行中
+                </div>
+                <!-- 視角切換 -->
+                <div class="absolute left-4 bottom-24 flex flex-col gap-1.5">
+                    <button type="button" data-v="actual" class="view-btn on px-3 py-1.5 bg-emerald-600 text-slate-950 font-bold text-xs rounded-md border border-slate-700 text-left transition font-mono shadow-lg">實景仰視</button>
+                    <button type="button" data-v="site" class="view-btn px-3 py-1.5 bg-slate-900/90 hover:bg-slate-800 text-xs rounded-md border border-slate-700 text-left transition font-mono">全區鳥瞰</button>
+                    <button type="button" data-v="top" class="view-btn px-3 py-1.5 bg-slate-900/90 hover:bg-slate-800 text-xs rounded-md border border-slate-700 text-left transition font-mono">正上視角</button>
+                </div>
+                <div class="absolute left-4 bottom-4 flex flex-wrap gap-3 text-xs text-slate-300 bg-slate-900/80 backdrop-blur-md px-3 py-2 rounded-lg border border-slate-800 pointer-events-none shadow">
+                    <span><i class="fa-solid fa-square text-stone-400 mr-1"></i>基樁與底盤</span>
+                    <span><i class="fa-solid fa-square text-slate-300 mr-1"></i>C型鋼主樑</span>
+                    <span><i class="fa-solid fa-square text-emerald-400 mr-1"></i>走道鋼板網</span>
+                </div>
+                <div class="absolute right-4 bottom-4 font-mono text-[11px] text-slate-500 pointer-events-none">
+                    左鍵旋轉 · 右鍵(或按住Shift+左鍵)平移 · 滾輪縮放
+                </div>
+            </div>
 
-      <div class="absolute right-4 bottom-4 font-mono text-[11px] text-slate-400 pointer-events-none hidden sm:block">
-        點選黃色螺絲／螺栓看扭力 · 左鍵旋轉 · 滾輪縮放
-      </div>
+            <!-- 右側步驟控制與詳細說明 -->
+            <aside class="col-span-12 lg:col-span-4 bg-slate-900 border-l border-slate-800 flex flex-col h-full overflow-hidden">
+                <div class="p-4 border-b border-slate-800 flex gap-2 items-center bg-slate-950">
+                    <button id="prev" type="button" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-medium border border-slate-700 transition">上一步</button>
+                    <button id="play" type="button" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-xs font-bold text-slate-950 transition shadow-lg shadow-emerald-900/40">自動播放動畫</button>
+                    <button id="next" type="button" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-medium border border-slate-700 transition">下一步</button>
+                    <span class="count font-mono text-xs text-slate-400 pl-2" id="count"></span>
+                </div>
+                <div class="h-1 bg-slate-800"><div id="bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 20%"></div></div>
+                <section class="p-5 border-b border-slate-800 space-y-3 bg-slate-900/50" id="detail"></section>
+                <ul class="steps flex-1 overflow-y-auto divide-y divide-slate-800/60 m-0 p-0 list-none" id="steps"></ul>
+                <div class="p-3 bg-slate-950 text-xs text-slate-500 border-t border-slate-800 text-center font-mono">
+                    整合綠能發電與智慧養殖生態管理
+                </div>
+            </aside>
+        </section>
+
+        <!---------------- 模組二 & 三：多案場追蹤與 IoT 監控 ---------------->
+        <section id="section-dashboard" class="col-span-12 hidden grid grid-cols-1 lg:grid-cols-12 h-full absolute inset-0 bg-slate-950 z-20 overflow-y-auto p-6 space-y-6">
+            <div class="col-span-12 flex justify-between items-center bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-lg">
+                <div>
+                    <h2 class="text-xl font-bold text-emerald-400">營運中案場與 IoT 即時監控</h2>
+                    <p class="text-slate-400 text-sm mt-0.5">即時追蹤各案場發電效能、水質溶氧狀況與施工派工單</p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="openModal('siteModal')" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-xl text-sm font-medium transition flex items-center shadow-lg shadow-emerald-900/30">
+                        <i class="fa-solid fa-plus mr-1.5"></i> 新增案場
+                    </button>
+                </div>
+            </div>
+
+            <!-- 案場卡片清單 -->
+            <div class="col-span-12 grid grid-cols-1 md:grid-cols-3 gap-6" id="site-grid"></div>
+
+            <!-- 底部 IoT 歷史趨勢與派工單清單 -->
+            <div class="col-span-12 grid grid-cols-1 lg:grid-cols-2 gap-6 pb-12">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-lg">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-bold text-base flex items-center"><i class="fa-solid fa-chart-area text-emerald-400 mr-2"></i> 發電功率與水質溶氧即時監控</h3>
+                        <span class="text-xs text-emerald-400 bg-emerald-950 border border-emerald-800/50 px-2.5 py-1 rounded-full font-mono">IoT 感測聯防中</span>
+                    </div>
+                    <div class="h-48 bg-slate-950/80 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-end relative overflow-hidden shadow-inner">
+                        <div class="absolute top-3 left-4 text-xs font-mono text-slate-400">功率曲線 (kW) - 嘉義布袋示範案場</div>
+                        <div class="flex items-end justify-between h-28 gap-2 pt-6">
+                            <div class="bg-emerald-500/20 border-t border-emerald-400 w-full rounded-t" style="height: 30%"></div>
+                            <div class="bg-emerald-500/30 border-t border-emerald-400 w-full rounded-t" style="height: 50%"></div>
+                            <div class="bg-emerald-500/50 border-t border-emerald-400 w-full rounded-t" style="height: 75%"></div>
+                            <div class="bg-emerald-500/80 border-t border-emerald-400 w-full rounded-t" style="height: 95%"></div>
+                            <div class="bg-emerald-500/90 border-t border-emerald-400 w-full rounded-t" style="height: 85%"></div>
+                            <div class="bg-emerald-500/60 border-t border-emerald-400 w-full rounded-t" style="height: 60%"></div>
+                            <div class="bg-emerald-500/40 border-t border-emerald-400 w-full rounded-t" style="height: 35%"></div>
+                        </div>
+                        <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-2">
+                            <span>08:00</span><span>10:00</span><span>12:00 (峰值)</span><span>14:00</span><span>16:00</span><span>18:00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-lg">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-bold text-base flex items-center"><i class="fa-solid fa-file-lines text-amber-400 mr-2"></i> 施工派工單與現場回報</h3>
+                        <button onclick="openModal('woModal')" class="text-xs text-slate-400 hover:text-emerald-400 font-mono transition">＋ 上傳派工單</button>
+                    </div>
+                    <div class="space-y-3" id="work-order-list"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ================= 互動彈跳視窗：後台請款與派工彙整 ================= -->
+    <div id="billingModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-4xl p-6 space-y-6 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                <div>
+                    <h3 class="text-xl font-bold text-amber-400"><i class="fa-solid fa-file-excel mr-2"></i> 派工單月度請款資料彙整中心</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">自動撈取並加總各承攬廠商之出工人數與施工進度，支援一鍵匯出會計請款報表</p>
+                </div>
+                <button onclick="closeModal('billingModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+
+            <!-- 篩選列 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-950 p-4 rounded-xl border border-slate-800">
+                <div>
+                    <label class="block text-slate-400 text-xs mb-1">統計月份</label>
+                    <input type="month" id="filterMonth" value="2026-11" onchange="renderBillingTable()" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-xs font-mono">
+                </div>
+                <div>
+                    <label class="block text-slate-400 text-xs mb-1">承攬廠商篩選</label>
+                    <select id="filterVendor" onchange="renderBillingTable()" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-xs font-mono">
+                        <option value="ALL">全部廠商</option>
+                        <option value="XX營造工程">XX營造工程</option>
+                        <option value="XX機電實業">XX機電實業</option>
+                        <option value="立誠營造工程">立誠營造工程</option>
+                        <option value="綠能機電實業">綠能機電實業</option>
+                    </select>
+                </div>
+                <div class="flex items-end">
+                    <button onclick="exportToExcel()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold py-2 px-4 rounded-xl text-xs transition shadow-lg shadow-emerald-900/30 flex items-center justify-center">
+                        <i class="fa-solid fa-download mr-1.5"></i> 匯出月份請款明細 (Excel)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 統計數據摘要卡片 -->
+            <div class="grid grid-cols-3 gap-4">
+                <div class="bg-slate-950/80 border border-slate-800 p-4 rounded-xl">
+                    <div class="text-slate-400 text-xs">符合條件派工單數</div>
+                    <div id="statCount" class="text-2xl font-bold font-mono text-emerald-400 mt-1">0 筆</div>
+                </div>
+                <div class="bg-slate-950/80 border border-slate-800 p-4 rounded-xl">
+                    <div class="text-slate-400 text-xs">累計出工人次</div>
+                    <div id="statWorkers" class="text-2xl font-bold font-mono text-sky-400 mt-1">0 人次</div>
+                </div>
+                <div class="bg-slate-950/80 border border-slate-800 p-4 rounded-xl">
+                    <div class="text-slate-400 text-xs">初估請款結算總額</div>
+                    <div id="statAmount" class="text-2xl font-bold font-mono text-amber-400 mt-1">NT$ 0</div>
+                </div>
+            </div>
+
+            <!-- 彙整明細表格 -->
+            <div class="border border-slate-800 rounded-xl overflow-hidden">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-950 text-slate-400 font-mono border-b border-slate-800">
+                        <tr>
+                            <th class="p-3">單號</th>
+                            <th class="p-3">案場與區段</th>
+                            <th class="p-3">承攬廠商</th>
+                            <th class="p-3">施工工項</th>
+                            <th class="p-3 text-center">出工人數</th>
+                            <th class="p-3">負責人</th>
+                            <th class="p-3">日期</th>
+                            <th class="p-3 text-center">狀態</th>
+                        </tr>
+                    </thead>
+                    <tbody id="billingTableBody" class="divide-y divide-slate-800/60 font-sans">
+                        <!-- 動態帶入 -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button onclick="closeModal('billingModal')" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-medium transition">關閉後台</button>
+            </div>
+        </div>
     </div>
 
-    <!-- 右側 18 步控制與說明 -->
-    <aside class="col-span-12 lg:col-span-4 bg-slate-900 border-l border-slate-800 flex flex-col h-full overflow-hidden">
-      <div class="p-3.5 border-b border-slate-800 flex gap-2 items-center bg-slate-950">
-        <button id="prev" type="button" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-medium border border-slate-700">上一步</button>
-        <button id="play" type="button" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-xs font-bold text-slate-950">自動播放</button>
-        <button id="next" type="button" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-medium border border-slate-700">下一步</button>
-        <span class="font-mono text-xs text-slate-400 pl-1" id="count">18 / 18</span>
-      </div>
-      <div class="h-1 bg-slate-800"><div id="bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 100%"></div></div>
-
-      <section class="p-4 border-b border-slate-800 bg-slate-900/60" id="detail"></section>
-      <ul class="flex-1 overflow-y-auto divide-y divide-slate-800/60 m-0 p-0 list-none" id="steps"></ul>
-    </aside>
-  </main>
-
-  <script>
-    const STAGES = [
-      { name: "整地", phase: "土方與基地", note: "整地動畫期間顯示原水面與挖土機、推土機作業，動畫結束後自動隱藏水與機具。" },
-      { name: "基樁定位", phase: "土方與基地", note: "依 2 排 × 7 支（AB 軸、AA 軸各 7 支）與紗線放樣定位，跨距 4500mm，公差 ±20mm。" },
-      { name: "基樁打設", phase: "基礎工程", note: "打設 2 排 × 7 支共 14 支 PHC 基樁至設計高程（樁頂高差 ≤60mm），控制孔位朝向。" },
-      { name: "螺桿鎖固", phase: "基礎工程", note: "每樁頂鎖固 4 套 7/8\"×220mm 螺桿與螺帽（扭矩 330~460 N·m），點選螺桿可查看規範。" },
-      { name: "鋼構支架", phase: "支架與模組", note: "10° 單斜支架：AB 柱高 1016、AA 柱高 1809，主樑斜長 7140，配斜撐（1320/1830）與 M14/M20 螺栓點位。" },
-      { name: "鋼構凜條", phase: "支架與模組", note: "沿主樑坡度橫向架設 C150 檩條（C型開口朝下）、檩托、拉條與 M10 螺栓點位。" },
-      { name: "模組鎖固", phase: "支架與模組", note: "於 7140mm 主樑範圍內鋪設模組版面，四角與中間檩條交界均配置壓碼與 M8 鎖點。" },
-      { name: "DC結線", phase: "DC 系統", note: "完成各模組組串直流端接線，完整收束於模組範圍內不突出。" },
-      { name: "DC串接", phase: "DC 系統", note: "DC 串接線於模組下方沿各跨檩條與主樑下方走線，完整收束於陣列跨距內。" },
-      { name: "線槽安裝", phase: "DC 系統", note: "沿主樑下方與後側匯流軸安裝線槽，整齊收束線纜。" },
-      { name: "INV安裝", phase: "DC 系統", note: "支撐鋼構下移至適當高度，INV 機體上移並鎖固於該支撐鋼構上，含垂接線管與 M12 螺栓點位。" },
-      { name: "步道安裝", phase: "安全與走道", note: "由 AA 側立柱外伸 600mm 挑梁配 630mm 小斜撐，鎖上長橫梁、走道檩條、M8 螺栓點位與走道鋼板網。" },
-      { name: "安全母鎖安裝", phase: "安全與走道", note: "於走道上方與預留孔位安裝扣環與安全母索。" },
-      { name: "AC結線", phase: "AC 與 PCU 站", note: "INV 交流側結線匯集至離 PCU 站最近基樁，再由該基樁下方走 HDPE 軟管拉 AC 線至 PCU 站。" },
-      { name: "PCU站基樁打設", phase: "AC 與 PCU 站", note: "於 PCU 站區完成高架支撐基樁打設。" },
-      { name: "平台水泥澆置", phase: "AC 與 PCU 站", note: "澆置混凝土平台、左側樓梯、菱格網圍籬與前緣基樁旁（+0.2）接地系統。" },
-      { name: "櫃體安裝", phase: "AC 與 PCU 站", note: "依配置圖吊裝 4 座平行櫃體／變壓器（TR）、銅排與前緣避雷針及後緣監控設備。" },
-      { name: "AC進線", phase: "AC 與 PCU 站", note: "由平台基樁旁做上引管連進櫃體，完成 AC 進線與匯流銜接。" }
-    ];
-
-    const FASTENER_SPECS = {
-      "7/8\"": {
-        code: "ANCHOR STUD · 7/8\"×220mm",
-        title: "樁頂螺桿／螺帽（美制5級／不鏽鋼）",
-        torque: "330 ~ 460 N·m",
-        note: "每 PHC 樁頂配置 4 套螺桿與螺帽（樁頂板與底盤間距約 100±30mm），鎖緊後需標記基準線核對。"
-      },
-      "M8": {
-        code: "FASTENER · M8×30 / M8×25",
-        title: "模組四角與中間壓碼鎖點／走道鋼板網螺栓",
-        torque: "18 ~ 25 N·m（走道碳鋼）",
-        note: "模組四角與中間交界均配置壓碼與鎖點；走道鋼板網每塊鎖固 10 顆螺栓；模組壓碼扭矩依模組廠商手冊指導值執行。"
-      },
-      "M10": {
-        code: "FASTENER · M10×30 / M10 拉條",
-        title: "檩條與檩托／連接件螺栓",
-        torque: "40 ~ 60 N·m",
-        note: "檩條與檩托、檩條連接件使用 M10×30 螺栓；M10 拉條鎖緊至彈墊壓平、張緊不致變形即可。"
-      },
-      "M12": {
-        code: "FASTENER · M12×40 / M12×130 / M12×150",
-        title: "INV 支架與 L 型連接件螺栓",
-        torque: "70 ~ 100 N·m",
-        note: "用於後立柱／斜撐與方管橫梁（120×80）之 L 型連接件及逆變器背板固定。"
-      },
-      "M14": {
-        code: "FASTENER · M14×40",
-        title: "立柱連接件與主樑組裝螺栓",
-        torque: "115 ~ 160 N·m",
-        note: "立柱連接件（C140×50×5.0）與 C120 主樑銜接處使用 M14×40 六角螺栓鎖固。"
-      },
-      "M20": {
-        code: "FASTENER · M20×50",
-        title: "斜撐與立柱、主樑組裝螺栓",
-        torque: "340 ~ 480 N·m",
-        note: "斜撐（C90×45×15×2.2）與立柱、主樑兩端銜接處使用 M20×50 六角螺栓鎖固。"
-      }
-    };
-
-    const canvas = document.getElementById('c');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    renderer.setSize(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#0a111e');
-    scene.fog = new THREE.Fog('#0a111e', 80, 220);
-
-    const camera = new THREE.PerspectiveCamera(45, canvas.parentElement.clientWidth / canvas.parentElement.clientHeight, 0.1, 500);
-    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.35);
-    sun.position.set(22, 36, 26);
-    scene.add(sun);
-
-    const matGround = new THREE.MeshStandardMaterial({ color: 0x5c4b3b, roughness: 0.9 });
-    const matSubSoil = new THREE.MeshStandardMaterial({ color: 0x3b2f26, roughness: 0.95 });
-    const matOrigWater = new THREE.MeshStandardMaterial({ color: 0x0e7490, roughness: 0.25, metalness: 0.15, transparent: true, opacity: 0.72 });
-    const matPond = new THREE.MeshStandardMaterial({ color: 0x164e63, roughness: 0.35, metalness: 0.1 });
-    const matExcavator = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4, metalness: 0.2 });
-    const matBulldozer = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4, metalness: 0.2 });
-    const matTrack = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
-    const matMarker = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
-    const matPile = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.6 });
-    const matPileBand = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.5 });
-    const matBolt = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.7, roughness: 0.3 });
-    const matScrewPoint = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.2 });
-    const matNut = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.75, roughness: 0.25 });
-    const matMarkLine = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-    const matFlange = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.3 });
-    const matSteel = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.25 });
-    const matBrace = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.3 });
-    const matPurlin = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.35 });
-    const matPanel = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.2 });
-    const matClamp = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.75, roughness: 0.25 });
-    const matDC = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45 });
-    const matConduit = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
-    const matTray = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.4 });
-    const matINV = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4 });
-    const matWalkway = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.45 });
-    const matLifeline = new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.3 });
-    const matAC = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 });
-    const matHdpe = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, metalness: 0.15 });
-    const matConcrete = new THREE.MeshStandardMaterial({ color: 0xa8a29e, roughness: 0.85 });
-    const matFencePost = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.4 });
-    const matDiamondWire = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
-    const matCabinet = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.5, roughness: 0.35 });
-    const matBus = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8, roughness: 0.25 });
-    const matGroundWire = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.4 });
-    const matRod = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
-
-    const groups = STAGES.map(() => {
-      const g = new THREE.Group();
-      g.visible = false;
-      scene.add(g);
-      return g;
-    });
-
-    const gradingAnimGroup = new THREE.Group();
-    groups[0].add(gradingAnimGroup);
-
-    const clickableFasteners = [];
-
-    function createStrutBetween(p1, p2, thickness, mat) {
-      const v1 = new THREE.Vector3(...p1);
-      const v2 = new THREE.Vector3(...p2);
-      const dir = new THREE.Vector3().subVectors(v2, v1);
-      const len = dir.length();
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(thickness, len, thickness), mat);
-      mesh.position.copy(v1).add(v2).multiplyScalar(0.5);
-      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-      return mesh;
-    }
-
-    function addScrewPoint(group, x, y, z, specKey, radius = 0.036, height = 0.065) {
-      const sp = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 6), matScrewPoint);
-      sp.position.set(x, y, z);
-      sp.userData = { fastenerKey: specKey, group };
-      group.add(sp);
-      clickableFasteners.push(sp);
-    }
-
-    function addDiamondFenceSpan(group, p1, p2, bottomY, topY) {
-      const v1 = new THREE.Vector3(p1[0], 0, p1[1]);
-      const v2 = new THREE.Vector3(p2[0], 0, p2[1]);
-      const spanVec = new THREE.Vector3().subVectors(v2, v1);
-      const spanLen = spanVec.length();
-      const angleY = Math.atan2(spanVec.x, spanVec.z);
-      const midX = (p1[0] + p2[0]) * 0.5;
-      const midZ = (p1[1] + p2[1]) * 0.5;
-      const h = topY - bottomY;
-
-      const spanGroup = new THREE.Group();
-      spanGroup.position.set(midX, bottomY, midZ);
-      spanGroup.rotation.y = angleY;
-
-      const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, spanLen), matFencePost);
-      topBar.position.set(0, h, 0);
-      spanGroup.add(topBar);
-      const botBar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, spanLen), matFencePost);
-      botBar.position.set(0, 0.05, 0);
-      spanGroup.add(botBar);
-
-      const step = 0.28;
-      const diagLen = Math.SQRT2 * Math.min(h, step * 1.4);
-      for (let z = -spanLen * 0.5 + step * 0.5; z < spanLen * 0.5; z += step) {
-        const d1 = new THREE.Mesh(new THREE.BoxGeometry(0.012, diagLen, 0.012), matDiamondWire);
-        d1.position.set(0, h * 0.5, z);
-        d1.rotation.x = Math.PI * 0.25;
-        spanGroup.add(d1);
-
-        const d2 = new THREE.Mesh(new THREE.BoxGeometry(0.012, diagLen, 0.012), matDiamondWire);
-        d2.position.set(0, h * 0.5, z);
-        d2.rotation.x = -Math.PI * 0.25;
-        spanGroup.add(d2);
-      }
-
-      group.add(spanGroup);
-    }
-
-    // 01. 整地
-    const subSoilLayer = new THREE.Mesh(new THREE.BoxGeometry(70, 0.45, 36), matSubSoil);
-    subSoilLayer.position.set(5, -0.45, 0);
-    groups[0].add(subSoilLayer);
-
-    const origWaterLayer = new THREE.Mesh(new THREE.BoxGeometry(68, 0.08, 12), matOrigWater);
-    origWaterLayer.position.set(4, 0.03, -8.2);
-    gradingAnimGroup.add(origWaterLayer);
-
-    const baseTerrain = new THREE.Mesh(new THREE.BoxGeometry(68, 0.2, 34), matGround);
-    baseTerrain.position.set(5, -0.1, 0);
-    groups[0].add(baseTerrain);
-
-    const pondFront = new THREE.Mesh(new THREE.BoxGeometry(36, 0.06, 4.5), matPond);
-    pondFront.position.set(-3, 0.01, -13.5);
-    groups[0].add(pondFront);
-
-    // 挖土機模型
-    const excavator = new THREE.Group();
-    const exTrackL = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 0.28), matTrack);
-    exTrackL.position.set(0, 0.14, -0.52);
-    const exTrackR = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 0.28), matTrack);
-    exTrackR.position.set(0, 0.14, 0.52);
-    const exBody = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.55, 1.15), matExcavator);
-    exBody.position.set(-0.1, 0.52, 0);
-    const exCab = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.5, 0.55), matSteel);
-    exCab.position.set(0.12, 0.98, 0.22);
-    const exBoom = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.16, 0.16), matExcavator);
-    exBoom.position.set(0.85, 1.05, -0.15);
-    exBoom.rotation.z = -0.35;
-    const exBucket = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 0.55), matTray);
-    exBucket.position.set(1.42, 0.55, -0.15);
-    excavator.add(exTrackL, exTrackR, exBody, exCab, exBoom, exBucket);
-    excavator.position.set(-14, 0.02, -6.2);
-    gradingAnimGroup.add(excavator);
-
-    // 推土機模型
-    const bulldozer = new THREE.Group();
-    const bdTrackL = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.3, 0.3), matTrack);
-    bdTrackL.position.set(0, 0.15, -0.55);
-    const bdTrackR = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.3, 0.3), matTrack);
-    bdTrackR.position.set(0, 0.15, 0.55);
-    const bdBody = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.62, 1.2), matBulldozer);
-    bdBody.position.set(-0.08, 0.58, 0);
-    const bdCab = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.52, 0.75), matSteel);
-    bdCab.position.set(0.05, 1.12, 0);
-    const bdBlade = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.58, 1.65), matClamp);
-    bdBlade.position.set(0.95, 0.36, 0);
-    bulldozer.add(bdTrackL, bdTrackR, bdBody, bdCab, bdBlade);
-    bulldozer.position.set(14, 0.02, -8.5);
-    gradingAnimGroup.add(bulldozer);
-
-    // 2 排 × 7 支基樁（AB 軸、AA 軸各 7 支）
-    const xs = [-12.50, -7.926, -3.352, 1.222, 5.796, 10.370, 12.657];
-    const arrayStartX = -12.65;
-    const arrayEndX = 12.857;
-    const arraySpanX = arrayEndX - arrayStartX;
-    const arrayCenterX = (arrayStartX + arrayEndX) * 0.5;
-
-    const abZ = -2.25, aaZ = 2.25;
-    const tiltRad = 10 * Math.PI / 180;
-    const pileTopY = 1.65;
-    const flangeBaseY = 1.72;
-    const abColH = 1.016;
-    const aaColH = 1.809;
-
-    const abTopY = flangeBaseY + abColH;
-    function getBeamY(z) {
-      return abTopY + (z - abZ) * Math.tan(tiltRad);
-    }
-
-    const beamZStart = -4.05;
-    const beamZEnd = 3.00;
-
-    const rowDepthZ = 1.134;
-    const rowPitchZ = 1.162;
-    const moduleRowsZ = Array.from({ length: 6 }, (_, i) => beamZStart + 0.62 + i * rowPitchZ);
-    const spanCentersX = xs.slice(0, -1).map((x0, i) => (x0 + xs[i + 1]) * 0.5);
-    const spanWidthsX = xs.slice(0, -1).map((x0, i) => xs[i + 1] - x0);
-    const purlinZs = [-3.95, -2.80, -1.65, -0.50, 0.65, 1.80, 2.90];
-
-    function addBeamAlignedSegment(group, x, zStart, zEnd, yOffset, w, h, mat) {
-      const dz = zEnd - zStart;
-      const dy = dz * Math.tan(tiltRad);
-      const len = Math.hypot(dz, dy);
-      const zMid = (zStart + zEnd) * 0.5;
-      const yMid = getBeamY(zMid) + yOffset;
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), mat);
-      mesh.position.set(x, yMid, zMid);
-      mesh.rotation.x = -tiltRad;
-      group.add(mesh);
-    }
-
-    // 02. 基樁定位
-    xs.forEach(x => {
-      [abZ, aaZ].forEach(z => {
-        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 12), matMarker);
-        pin.position.set(x, 0.04, z);
-        groups[1].add(pin);
-      });
-    });
-
-    // 03. 基樁打設
-    xs.forEach(x => {
-      [abZ, aaZ].forEach(z => {
-        const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, pileTopY, 16), matPile);
-        pile.position.set(x, pileTopY * 0.5, z);
-        groups[2].add(pile);
-
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.186, 0.186, 0.14, 16), matPileBand);
-        band.position.set(x, pileTopY - 0.09, z);
-        groups[2].add(band);
-      });
-    });
-
-    // 04. 螺桿鎖固
-    xs.forEach(x => {
-      [abZ, aaZ].forEach(z => {
-        [[-0.11, -0.11], [0.11, -0.11], [-0.11, 0.11], [0.11, 0.11]].forEach(([ox, oz]) => {
-          const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.26, 8), matBolt);
-          bolt.position.set(x + ox, pileTopY + 0.14, z + oz);
-          groups[3].add(bolt);
-
-          const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.065, 6), matNut);
-          nut.position.set(x + ox, pileTopY + 0.09, z + oz);
-          nut.userData = { fastenerKey: '7/8"', group: groups[3] };
-          groups[3].add(nut);
-          clickableFasteners.push(nut);
-
-          const markLine = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.10, 0.015), matMarkLine);
-          markLine.position.set(x + ox + 0.025, pileTopY + 0.10, z + oz);
-          groups[3].add(markLine);
-        });
-      });
-    });
-
-    // 05. 鋼構支架
-    xs.forEach(x => {
-      const abFlange = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.36), matFlange);
-      abFlange.position.set(x, flangeBaseY, abZ);
-      groups[4].add(abFlange);
-
-      const abCol = new THREE.Mesh(new THREE.BoxGeometry(0.16, abColH, 0.16), matSteel);
-      abCol.position.set(x, flangeBaseY + abColH * 0.5, abZ);
-      groups[4].add(abCol);
-
-      const abStrutStartY = flangeBaseY + abColH * 0.35;
-      const zAbFront = abZ - 1.32;
-      const zAbRear = abZ + 1.83;
-      groups[4].add(createStrutBetween([x, abStrutStartY, abZ], [x, getBeamY(zAbFront) - 0.06, zAbFront], 0.08, matBrace));
-      groups[4].add(createStrutBetween([x, abStrutStartY, abZ], [x, getBeamY(zAbRear) - 0.06, zAbRear], 0.08, matBrace));
-
-      const aaFlange = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.36), matFlange);
-      aaFlange.position.set(x, flangeBaseY, aaZ);
-      groups[4].add(aaFlange);
-
-      const aaCol = new THREE.Mesh(new THREE.BoxGeometry(0.16, aaColH, 0.16), matSteel);
-      aaCol.position.set(x, flangeBaseY + aaColH * 0.5, aaZ);
-      groups[4].add(aaCol);
-
-      const aaStrutStartY = flangeBaseY + aaColH * 0.35;
-      const zAaFront = aaZ - 1.83;
-      groups[4].add(createStrutBetween([x, aaStrutStartY, aaZ], [x, getBeamY(zAaFront) - 0.06, zAaFront], 0.08, matBrace));
-
-      [abZ, aaZ].forEach(z => {
-        const topY = getBeamY(z);
-        [-0.08, 0.08].forEach(ox => {
-          addScrewPoint(groups[4], x + ox, topY - 0.08, z, "M14", 0.032, 0.06);
-          addScrewPoint(groups[4], x + ox, topY - 0.20, z, "M14", 0.032, 0.06);
-        });
-      });
-      addScrewPoint(groups[4], x + 0.07, abStrutStartY, abZ, "M20", 0.036, 0.07);
-      addScrewPoint(groups[4], x + 0.07, getBeamY(zAbFront) - 0.06, zAbFront, "M20", 0.036, 0.07);
-      addScrewPoint(groups[4], x + 0.07, getBeamY(zAbRear) - 0.06, zAbRear, "M20", 0.036, 0.07);
-      addScrewPoint(groups[4], x + 0.07, aaStrutStartY, aaZ, "M20", 0.036, 0.07);
-      addScrewPoint(groups[4], x + 0.07, getBeamY(zAaFront) - 0.06, zAaFront, "M20", 0.036, 0.07);
-
-      addBeamAlignedSegment(groups[4], x, beamZStart, beamZEnd, 0, 0.16, 0.20, matSteel);
-    });
-
-    // 06. 鋼構凜條
-    purlinZs.forEach(z => {
-      const py = getBeamY(z) + 0.15;
-      const purlin = new THREE.Mesh(new THREE.BoxGeometry(arraySpanX, 0.11, 0.11), matPurlin);
-      purlin.position.set(arrayCenterX, py, z);
-      groups[5].add(purlin);
-
-      xs.forEach(x => {
-        addScrewPoint(groups[5], x, py + 0.07, z, "M10", 0.032, 0.055);
-      });
-    });
-
-    // 07. 模組鎖固（四角壓碼鎖點＋紅框中間區域中壓碼與鎖點）
-    spanCentersX.forEach((cx, sIdx) => {
-      const sw = spanWidthsX[sIdx] - 0.04;
-      moduleRowsZ.forEach((mz) => {
-        const py = getBeamY(mz) + 0.25;
-        const panel = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.05, rowDepthZ), matPanel);
-        panel.position.set(cx, py, mz);
-        panel.rotation.x = -tiltRad;
-        groups[6].add(panel);
-
-        // 四個角各一個壓碼與鎖點
-        [-sw * 0.44, sw * 0.44].forEach(ox => {
-          [-rowDepthZ * 0.42, rowDepthZ * 0.42].forEach(oz => {
-            const cz = mz + oz;
-            const cy = getBeamY(cz) + 0.27;
-            const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.07, 0.10), matClamp);
-            clamp.position.set(cx + ox, cy, cz);
-            clamp.rotation.x = -tiltRad;
-            groups[6].add(clamp);
-
-            addScrewPoint(groups[6], cx + ox, cy + 0.05, cz, "M8", 0.028, 0.05);
-          });
-        });
-
-        // 紅框標示的中間區域中壓碼與鎖點（上下緣中點與左右邊中點）
-        [
-          [0, -rowDepthZ * 0.42],
-          [0, rowDepthZ * 0.42],
-          [-sw * 0.44, 0],
-          [sw * 0.44, 0]
-        ].forEach(([ox, oz]) => {
-          const cz = mz + oz;
-          const cy = getBeamY(cz) + 0.27;
-          const midClamp = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.07, 0.10), matClamp);
-          midClamp.position.set(cx + ox, cy, cz);
-          midClamp.rotation.x = -tiltRad;
-          groups[6].add(midClamp);
-
-          addScrewPoint(groups[6], cx + ox, cy + 0.05, cz, "M8", 0.028, 0.05);
-        });
-      });
-    });
-
-    // 08. DC結線
-    spanCentersX.forEach((cx, sIdx) => {
-      const sw = spanWidthsX[sIdx] - 0.12;
-      moduleRowsZ.forEach(mz => {
-        const dcLine = new THREE.Mesh(new THREE.BoxGeometry(sw * 0.7, 0.04, 0.04), matDC);
-        dcLine.position.set(cx, getBeamY(mz) + 0.18, mz);
-        groups[7].add(dcLine);
-      });
-    });
-
-    // 09. DC串接
-    spanCentersX.forEach((cx, sIdx) => {
-      const sw = spanWidthsX[sIdx] - 0.08;
-      purlinZs.forEach(z => {
-        const purlinWire = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.035, 0.035), matDC);
-        purlinWire.position.set(cx, getBeamY(z) + 0.10, z + 0.05);
-        groups[8].add(purlinWire);
-      });
-    });
-    xs.forEach(x => {
-      addBeamAlignedSegment(groups[8], x, beamZStart + 0.2, aaZ + 0.2, -0.09, 0.05, 0.05, matDC);
-    });
-
-    // 10. 線槽安裝
-    const aaBeamY = getBeamY(aaZ);
-    const invSupportY = aaBeamY - 0.34;
-    const invSupportZ = aaZ + 0.24;
-    const rearTray = new THREE.Mesh(new THREE.BoxGeometry(arraySpanX, 0.11, 0.22), matTray);
-    rearTray.position.set(arrayCenterX, invSupportY, invSupportZ);
-    groups[9].add(rearTray);
-
-    // 11. INV安裝
-    xs.slice(1, -1).forEach(x => {
-      const invH = 0.56;
-      const invY = invSupportY - 0.055 - invH * 0.5;
-      const invZ = invSupportZ + 0.04;
-      const inv = new THREE.Mesh(new THREE.BoxGeometry(0.56, invH, 0.26), matINV);
-      inv.position.set(x, invY, invZ);
-      groups[10].add(inv);
-
-      addScrewPoint(groups[10], x - 0.20, invY + 0.16, invZ + 0.15, "M12", 0.032, 0.05);
-      addScrewPoint(groups[10], x + 0.20, invY + 0.16, invZ + 0.15, "M12", 0.032, 0.05);
-
-      const loopCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(x, invY - invH * 0.5, invZ),
-        new THREE.Vector3(x + 0.08, invY - invH * 0.5 - 0.26, invZ + 0.04),
-        new THREE.Vector3(x + 0.18, invY - invH * 0.5 - 0.08, invZ)
-      ]);
-      const conduit = new THREE.Mesh(new THREE.TubeGeometry(loopCurve, 14, 0.045, 8, false), matConduit);
-      groups[10].add(conduit);
-    });
-
-    // 12. 步道安裝
-    const walkwayY = aaBeamY - 0.62;
-    const walkwayZ = aaZ + 0.95;
-    xs.forEach(x => {
-      const armLen = 0.75;
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, armLen), matSteel);
-      arm.position.set(x, walkwayY - 0.08, aaZ + armLen * 0.5);
-      groups[11].add(arm);
-
-      groups[11].add(createStrutBetween(
-        [x, flangeBaseY + aaColH * 0.35, aaZ],
-        [x, walkwayY - 0.14, aaZ + 0.63],
-        0.07,
-        matBrace
-      ));
-
-      addScrewPoint(groups[11], x - 0.16, walkwayY + 0.07, walkwayZ - 0.20, "M8", 0.030, 0.05);
-      addScrewPoint(groups[11], x + 0.16, walkwayY + 0.07, walkwayZ - 0.20, "M8", 0.030, 0.05);
-      addScrewPoint(groups[11], x - 0.16, walkwayY + 0.07, walkwayZ + 0.20, "M8", 0.030, 0.05);
-      addScrewPoint(groups[11], x + 0.16, walkwayY + 0.07, walkwayZ + 0.20, "M8", 0.030, 0.05);
-    });
-
-    [-0.22, 0.22].forEach(oz => {
-      const longBeam = new THREE.Mesh(new THREE.BoxGeometry(arraySpanX, 0.10, 0.09), matPurlin);
-      longBeam.position.set(arrayCenterX, walkwayY - 0.03, walkwayZ + oz);
-      groups[11].add(longBeam);
-    });
-
-    const walkwayDeck = new THREE.Mesh(new THREE.BoxGeometry(arraySpanX, 0.05, 0.64), matWalkway);
-    walkwayDeck.position.set(arrayCenterX, walkwayY + 0.03, walkwayZ);
-    groups[11].add(walkwayDeck);
-    for (let gx = arrayStartX + 0.5; gx <= arrayEndX - 0.5; gx += 0.9) {
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.64), matSteel);
-      rib.position.set(gx, walkwayY + 0.035, walkwayZ);
-      groups[11].add(rib);
-    }
-
-    // 13. 安全母鎖安裝
-    const lifelineZ = walkwayZ - 0.24;
-    const lifelineY = walkwayY + 0.48;
-    xs.forEach(x => {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.011, 8, 16), matSteel);
-      ring.position.set(x, lifelineY, lifelineZ);
-      ring.rotation.y = Math.PI / 2;
-      groups[12].add(ring);
-    });
-    const lifeline = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, arraySpanX, 8), matLifeline);
-    lifeline.rotation.z = Math.PI / 2;
-    lifeline.position.set(arrayCenterX, lifelineY, lifelineZ);
-    groups[12].add(lifeline);
-
-    // PCU 站位置
-    const pcuX = 21.5, pcuZ = 1.5;
-    const padW = 6.2, padD = 4.6;
-    const padY = 1.25;
-    const padTopY = padY + 0.14;
-    const leftEdgeX = pcuX - padW * 0.5;
-    const rightEdgeX = pcuX + padW * 0.5;
-    const frontEdgeZ = pcuZ - padD * 0.5;
-    const backEdgeZ = pcuZ + padD * 0.5;
-
-    // 14. AC結線
-    const nearestPileX = xs[xs.length - 1];
-    const nearestPileZ = aaZ;
-    const acHeader = new THREE.Mesh(new THREE.BoxGeometry(nearestPileX + 7.926, 0.075, 0.11), matAC);
-    acHeader.position.set((nearestPileX - 7.926) * 0.5, aaBeamY - 0.70, aaZ + 0.22);
-    groups[13].add(acHeader);
-
-    const acDownPile = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, pileTopY - 0.1, 10), matAC);
-    acDownPile.position.set(nearestPileX + 0.22, pileTopY * 0.5, nearestPileZ);
-    groups[13].add(acDownPile);
-
-    const riserBaseX = leftEdgeX + 0.35;
-    const riserBaseZ = pcuZ + 0.55;
-
-    const hdpeCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(nearestPileX + 0.22, 0.12, nearestPileZ),
-      new THREE.Vector3(nearestPileX + 2.2, 0.06, (nearestPileZ + riserBaseZ) * 0.5),
-      new THREE.Vector3(riserBaseX - 0.8, 0.06, riserBaseZ),
-      new THREE.Vector3(riserBaseX, 0.08, riserBaseZ)
-    ]);
-    const hdpePipe = new THREE.Mesh(new THREE.TubeGeometry(hdpeCurve, 28, 0.075, 10, false), matHdpe);
-    groups[13].add(hdpePipe);
-
-    const acInPipe = new THREE.Mesh(new THREE.TubeGeometry(hdpeCurve, 28, 0.032, 8, false), matAC);
-    groups[13].add(acInPipe);
-
-    // 15. PCU站基樁打設
-    [
-      [-2.4, -1.6], [0, -1.6], [2.4, -1.6],
-      [-2.4, 1.6], [0, 1.6], [2.4, 1.6]
-    ].forEach(([dx, dz]) => {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.2, 16), matPile);
-      p.position.set(pcuX + dx, 0.6, pcuZ + dz);
-      groups[14].add(p);
-    });
-
-    // 16. 平台水泥澆置
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(padW, 0.28, padD), matConcrete);
-    pad.position.set(pcuX, padY, pcuZ);
-    groups[15].add(pad);
-
-    const stairSteps = 8;
-    for (let i = 0; i < stairSteps; i++) {
-      const t = i / stairSteps;
-      const stepH = (i + 1) * (padTopY / stairSteps);
-      const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, stepH, 0.34), matConcrete);
-      stepMesh.position.set(
-        leftEdgeX - 0.48,
-        stepH * 0.5,
-        frontEdgeZ + 0.4 + t * (padD - 1.2)
-      );
-      groups[15].add(stepMesh);
-    }
-
-    const fenceH = 1.2;
-    const postCoords = [
-      [leftEdgeX + 0.15, frontEdgeZ + 0.15],
-      [pcuX - 0.8, frontEdgeZ + 0.15],
-      [pcuX + 1.0, frontEdgeZ + 0.15],
-      [rightEdgeX - 0.15, frontEdgeZ + 0.15],
-      [rightEdgeX - 0.15, backEdgeZ - 0.15],
-      [pcuX + 0.6, backEdgeZ - 0.15],
-      [pcuX - 1.2, backEdgeZ - 0.15],
-      [leftEdgeX + 0.15, backEdgeZ - 0.15]
-    ];
-    postCoords.forEach(([px, pz]) => {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, fenceH, 8), matFencePost);
-      post.position.set(px, padTopY + fenceH * 0.5, pz);
-      groups[15].add(post);
-    });
-
-    addDiamondFenceSpan(groups[15], [leftEdgeX + 0.15, frontEdgeZ + 0.15], [rightEdgeX - 0.15, frontEdgeZ + 0.15], padTopY, padTopY + fenceH);
-    addDiamondFenceSpan(groups[15], [leftEdgeX + 0.15, backEdgeZ - 0.15], [rightEdgeX - 0.15, backEdgeZ - 0.15], padTopY, padTopY + fenceH);
-    addDiamondFenceSpan(groups[15], [rightEdgeX - 0.15, frontEdgeZ + 0.15], [rightEdgeX - 0.15, backEdgeZ - 0.15], padTopY, padTopY + fenceH);
-
-    [-0.9, 0.1, 1.35].forEach(ox => {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.24), matTray);
-      box.position.set(pcuX + ox, padTopY + 0.12, frontEdgeZ + 0.35);
-      groups[15].add(box);
-    });
-    const groundBusRun = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.035, 0.035), matGroundWire);
-    groundBusRun.position.set(pcuX - 0.4, padTopY + 0.06, frontEdgeZ + 0.35);
-    groups[15].add(groundBusRun);
-
-    const groundDown = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, padTopY, 8), matGroundWire);
-    groundDown.position.set(pcuX + 0.20, padTopY * 0.5, pcuZ - 1.6);
-    groups[15].add(groundDown);
-
-    // 17. 櫃體安裝
-    const parallelCabZ = pcuZ - 0.35;
-    const cabConfigs = [
-      { ox: -1.95, oz: parallelCabZ, w: 1.05, h: 1.85, d: 1.15 },
-      { ox: -0.65, oz: parallelCabZ, w: 1.25, h: 1.75, d: 1.25 },
-      { ox: 0.70,  oz: parallelCabZ, w: 1.15, h: 1.80, d: 1.15 },
-      { ox: 2.00,  oz: parallelCabZ, w: 1.15, h: 1.85, d: 1.15 }
-    ];
-    cabConfigs.forEach(c => {
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(c.w, c.h, c.d), matCabinet);
-      cab.position.set(pcuX + c.ox, padTopY + c.h * 0.5, c.oz);
-      groups[16].add(cab);
-    });
-
-    for (let b = 0; b < 3; b++) {
-      const busBar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.12), matBus);
-      busBar.position.set(pcuX + 0.05, padTopY + 1.05 + b * 0.14, parallelCabZ);
-      groups[16].add(busBar);
-    }
-
-    const rodX = leftEdgeX + 0.45;
-    const rodZ = frontEdgeZ + 0.45;
-    const rodBase = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.14, 0.35), matConcrete);
-    rodBase.position.set(rodX, padTopY + 0.07, rodZ);
-    groups[16].add(rodBase);
-
-    const rodH = 3.6;
-    const lightningPole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.048, rodH, 10), matRod);
-    lightningPole.position.set(rodX, padTopY + rodH * 0.5, rodZ);
-    groups[16].add(lightningPole);
-
-    const airTerminal = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.35, 12), matRod);
-    airTerminal.position.set(rodX, padTopY + rodH + 0.17, rodZ);
-    groups[16].add(airTerminal);
-
-    [-2.0, -1.0, 1.1, 2.2].forEach(ox => {
-      const dev = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 0.28), matSteel);
-      dev.position.set(pcuX + ox, padTopY + 0.16, backEdgeZ - 0.32);
-      groups[16].add(dev);
-    });
-    const rearSignalRun = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.03, 0.03), matDC);
-    rearSignalRun.position.set(pcuX + 0.1, padTopY + 0.06, backEdgeZ - 0.32);
-    groups[16].add(rearSignalRun);
-
-    // 18. AC進線
-    const riserCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(riserBaseX, 0.08, riserBaseZ),
-      new THREE.Vector3(riserBaseX, padTopY * 0.5, riserBaseZ),
-      new THREE.Vector3(riserBaseX, padTopY + 0.35, riserBaseZ),
-      new THREE.Vector3(pcuX - 1.95, padTopY + 0.65, parallelCabZ)
-    ]);
-    const riserPipe = new THREE.Mesh(new THREE.TubeGeometry(riserCurve, 18, 0.068, 10, false), matHdpe);
-    groups[17].add(riserPipe);
-
-    const acIn = new THREE.Mesh(new THREE.TubeGeometry(riserCurve, 18, 0.03, 8, false), matAC);
-    groups[17].add(acIn);
-
-    // 點選螺絲／螺栓查詢扭矩卡片
-    const $torqueCard = document.getElementById('torqueCard');
-    const $tqCode = document.getElementById('tqCode');
-    const $tqTitle = document.getElementById('tqTitle');
-    const $tqValue = document.getElementById('tqValue');
-    const $tqNote = document.getElementById('tqNote');
-    document.getElementById('closeTorque').onclick = () => $torqueCard.classList.add('hidden');
-
-    function showFastenerSpec(key) {
-      const spec = FASTENER_SPECS[key];
-      if (!spec) return;
-      $tqCode.textContent = spec.code;
-      $tqTitle.textContent = spec.title;
-      $tqValue.textContent = spec.torque;
-      $tqNote.textContent = spec.note;
-      $torqueCard.classList.remove('hidden');
-    }
-
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-
-    // UI 渲染與控制
-    let cur = 0, playing = false, timer = null, stage0StartTime = null;
-    const GRADING_ANIM_DURATION = 6.0;
-    const $steps = document.getElementById('steps');
-    const $detail = document.getElementById('detail');
-    const $hudTitle = document.getElementById('hudTitle');
-
-    STAGES.forEach((s, idx) => {
-      const li = document.createElement('li');
-      li.innerHTML = `<button type="button" class="w-full text-left px-4 py-2.5 hover:bg-slate-800/70 transition flex items-center justify-between gap-2">
-        <span class="truncate"><span class="font-mono text-xs text-slate-500 mr-2">${String(idx + 1).padStart(2, '0')}</span><span class="text-sm font-medium">${s.name}</span></span>
-        <span class="font-mono text-[11px] text-slate-400 shrink-0">${s.phase}</span>
-      </button>`;
-      li.querySelector('button').onclick = () => { halt(); go(idx); };
-      $steps.appendChild(li);
-    });
-
-    function go(idx) {
-      cur = Math.max(0, Math.min(STAGES.length - 1, idx));
-      groups.forEach((g, i) => g.visible = i <= cur);
-      if (cur === 0) {
-        stage0StartTime = performance.now() * 0.001;
-        gradingAnimGroup.visible = true;
-      } else {
-        gradingAnimGroup.visible = false;
-      }
-      const s = STAGES[cur];
-      $hudTitle.textContent = `${String(cur + 1).padStart(2, '0')}. ${s.name}`;
-      $detail.innerHTML = `
-        <div class="font-mono text-xs text-emerald-400">STEP ${String(cur + 1).padStart(2, '0')} / ${STAGES.length} · ${s.phase}</div>
-        <h2 class="text-lg font-bold text-white mt-0.5">${s.name}</h2>
-        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">${s.note}</p>
-      `;
-      document.getElementById('count').textContent = `${cur + 1} / ${STAGES.length}`;
-      document.getElementById('bar').style.width = `${((cur + 1) / STAGES.length) * 100}%`;
-    }
-
-    function halt() {
-      playing = false;
-      clearInterval(timer);
-      document.getElementById('play').textContent = '自動播放';
-    }
-
-    document.getElementById('prev').onclick = () => { halt(); go(cur - 1); };
-    document.getElementById('next').onclick = () => { halt(); go(cur + 1); };
-    document.getElementById('play').onclick = () => {
-      if (playing) { halt(); return; }
-      playing = true;
-      document.getElementById('play').textContent = '暫停播放';
-      if (cur >= STAGES.length - 1) go(0);
-      timer = setInterval(() => {
-        if (cur >= STAGES.length - 1) { halt(); return; }
-        go(cur + 1);
-      }, 1800);
-    };
-
-    const VIEWS = {
-      iso: { pos: [19, 16, 26], target: [4, 2.2, 0] },
-      joint: { pos: [2.2, 2.5, 4.6], target: [0, 2.1, abZ] },
-      inv: { pos: [3.2, 4.8, 9.2], target: [0, walkwayY + 0.1, aaZ + 0.6] },
-      pcu: { pos: [28, 8.8, 12.5], target: [pcuX, 2.2, pcuZ] }
-    };
-    let camPos = new THREE.Vector3(...VIEWS.iso.pos);
-    let camTarget = new THREE.Vector3(...VIEWS.iso.target);
-
-    document.querySelectorAll('.view-btn').forEach(btn => {
-      btn.onclick = function () {
-        document.querySelectorAll('.view-btn').forEach(b => b.className = "view-btn px-3 py-1.5 bg-slate-900/90 hover:bg-slate-800 text-xs rounded-md border border-slate-700 text-left font-mono");
-        this.className = "view-btn px-3 py-1.5 bg-emerald-600 text-slate-950 font-bold text-xs rounded-md border border-slate-700 text-left font-mono";
-        const v = VIEWS[this.dataset.v];
-        camPos.set(...v.pos);
-        camTarget.set(...v.target);
-      };
-    });
-
-    let isDragging = false, isPanning = false, movedDist = 0, prev = { x: 0, y: 0 };
-    canvas.onmousedown = e => {
-      isPanning = (e.button === 2 || e.shiftKey);
-      isDragging = !isPanning;
-      movedDist = 0;
-      prev = { x: e.clientX, y: e.clientY };
-    };
-    canvas.oncontextmenu = e => e.preventDefault();
-    window.onmouseup = e => {
-      if ((isDragging || isPanning) && movedDist < 5 && e.button === 0) {
-        const rect = canvas.getBoundingClientRect();
-        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        raycaster.setFromCamera(pointer, camera);
-        const visibleFasteners = clickableFasteners.filter(m => m.userData.group && m.userData.group.visible);
-        const hits = raycaster.intersectObjects(visibleFasteners, false);
-        if (hits.length > 0) {
-          showFastenerSpec(hits[0].object.userData.fastenerKey);
+    <!-- ================= 互動彈跳視窗：新增案場 ================= -->
+    <div id="siteModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-5 shadow-2xl">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold text-emerald-400"><i class="fa-solid fa-solar-panel mr-2"></i> 新增智慧案場</h3>
+                <button onclick="closeModal('siteModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="siteForm" onsubmit="handleNewSite(event)" class="space-y-4 text-sm">
+                <div>
+                    <label class="block text-slate-400 text-xs mb-1">案場編號</label>
+                    <input type="text" id="newSiteId" required placeholder="例: CY-004" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500 font-mono">
+                </div>
+                <div>
+                    <label class="block text-slate-400 text-xs mb-1">案場名稱</label>
+                    <input type="text" id="newSiteName" required placeholder="例: 嘉義東石漁電共生案場" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-slate-400 text-xs mb-1">營運狀態</label>
+                    <select id="newSiteStatus" onchange="toggleConstructionPhase(this.value)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                        <option value="營運中 (發電中)">營運中 (發電中)</option>
+                        <option value="施工中">施工中 (建置階段)</option>
+                    </select>
+                </div>
+                <div id="constructionPhaseContainer" class="hidden">
+                    <label class="block text-emerald-400 text-xs mb-1">目前施工階段</label>
+                    <select id="newSitePhase" class="w-full bg-slate-950 border border-emerald-800/80 rounded-xl px-3.5 py-2.5 text-emerald-300 focus:outline-none focus:border-emerald-500 text-xs font-mono">
+                        <option value="基樁定位與打樁工程">第 1 階段：基樁定位與打樁工程</option>
+                        <option value="立柱安裝與底盤螺桿固定">第 2 階段：立柱安裝與底盤螺桿固定</option>
+                        <option value="主樑、V型斜撐與走道挑梁組立">第 3 階段：主樑、V型斜撐與走道挑梁組立</option>
+                        <option value="檩條鋪設與安全母索安裝">第 4 階段：檩條鋪設與安全母索安裝</option>
+                        <option value="太陽能光電模組與逆變器架設">第 5 階段：太陽能光電模組與逆變器架設</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-slate-400 text-xs mb-1">負責工程師</label>
+                    <input type="text" id="newSiteOwner" required placeholder="例: 張工程師" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div class="flex justify-end gap-3 pt-3">
+                    <button type="button" onclick="closeModal('siteModal')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-medium transition">取消</button>
+                    <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold rounded-xl text-xs transition shadow-lg shadow-emerald-900/30">確認新增</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= 互動彈跳視窗：上傳施工派工單 ================= -->
+    <div id="woModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-5 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold text-amber-400"><i class="fa-solid fa-file-lines mr-2"></i> 上傳施工派工單與現場回報</h3>
+                <button onclick="closeModal('woModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="woForm" onsubmit="handleNewWO(event)" class="space-y-4 text-sm">
+                <div>
+                    <label class="block text-slate-400 text-xs mb-1">選擇關聯案場</label>
+                    <select id="woSiteSelect" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500 font-mono text-xs">
+                        <!-- 動態帶入案場 -->
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-400 text-xs mb-1">承攬廠商名稱</label>
+                        <input type="text" id="woVendor" required placeholder="例: 立誠營造工程" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 text-xs mb-1">場域 / 施工區段</label>
+                        <input type="text" id="woZone" required placeholder="例: #1 ~ #20 區段" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500 font-mono">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-400 text-xs mb-1">出工人數</label>
+                        <input type="number" id="woWorkers" min="1" value="8" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 text-xs mb-1">現場負責人</label>
+                        <input type="text" id="woLeader" required placeholder="例: 王大名" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                        <input type="text" id="woLeader" required placeholder="例: 張工程師" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-400 text-xs mb-1">今日施工工項說明</label>
+                    <input type="text" id="woItem" required placeholder="例: #1~#20 基樁定位與打樁工程" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                        <label class="block text-slate-400 text-xs mb-1">當日施工前照片上傳</label>
+                        <input type="file" id="woBeforePhoto" accept="image/*" class="w-full text-xs text-slate-400 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-emerald-400 hover:file:bg-slate-700">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 text-xs mb-1">施工後照片上傳</label>
+                        <input type="file" id="woAfterPhoto" accept="image/*" class="w-full text-xs text-slate-400 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-sky-400 hover:file:bg-slate-700">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-400 text-xs mb-1">派工單狀態</label>
+                    <select id="woStatus" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500 font-mono text-xs">
+                        <option value="施工中">施工中</option>
+                        <option value="已完工待驗收">已完工待驗收</option>
+                        <option value="已審核歸檔">已審核歸檔</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-3 pt-3">
+                    <button type="button" onclick="closeModal('woModal')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-medium transition">取消</button>
+                    <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded-xl text-xs transition shadow-lg shadow-amber-900/30">上傳派工單</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= 互動彈跳視窗：案場 IoT 詳細面板與設備控制 ================= -->
+    <div id="detailModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-5 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <div>
+                    <span id="detailSiteId" class="text-xs font-mono font-bold text-emerald-400 bg-emerald-950 border border-emerald-800/50 px-2 py-0.5 rounded-full"></span>
+                    <h3 id="detailSiteName" class="text-xl font-bold mt-1 text-white"></h3>
+                </div>
+                <button onclick="closeModal('detailModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="space-y-4 text-xs font-mono">
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+                        <div class="text-slate-400 text-[10px]">即時發電功率</div>
+                        <div id="detailKw" class="text-base font-bold text-emerald-400 mt-1"></div>
+                    </div>
+                    <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+                        <div class="text-slate-400 text-[10px]">水質溶氧量</div>
+                        <div id="detailDo" class="text-base font-bold text-sky-400 mt-1"></div>
+                    </div>
+                    <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+                        <div class="text-slate-400 text-[10px]">水溫記錄</div>
+                        <div id="detailTemp" class="text-base font-bold text-amber-400 mt-1"></div>
+                    </div>
+                </div>
+                <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-3 font-sans">
+                    <div class="font-bold text-sm text-slate-200">智慧增氧機遠端控制</div>
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-400">變頻增氧機群組 A (4台)</span>
+                        <button onclick="alert('已發送遠端啟動指令：增氧機運轉速率調至 80%')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold rounded-lg transition">遠端啟動</button>
+                    </div>
+                    <div class="flex items-center justify-between text-xs border-t border-slate-800/80 pt-2">
+                        <span class="text-slate-400">AI 水質自動預警防護</span>
+                        <span class="text-emerald-400 font-mono font-bold"><i class="fa-solid fa-shield-halved mr-1"></i> 運行中</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end pt-2">
+                <button onclick="closeModal('detailModal')" class="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-medium transition">關閉面板</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        function switchMainTab(tab) {
+            const animSec = document.getElementById('section-anim');
+            const dashSec = document.getElementById('section-dashboard');
+            const btnAnim = document.getElementById('btn-tab-anim');
+            const btnDash = document.getElementById('btn-tab-dashboard');
+
+            if (tab === 'anim') {
+                animSec.classList.remove('hidden');
+                dashSec.classList.add('hidden');
+                btnAnim.className = "px-4 py-2 bg-emerald-600 rounded-lg text-sm font-medium transition hover:bg-emerald-500 shadow-lg shadow-emerald-900/35 text-slate-950 font-bold";
+                btnDash.className = "px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm font-medium transition hover:bg-slate-700 text-slate-300";
+                window.dispatchEvent(new Event('resize'));
+            } else {
+                animSec.classList.add('hidden');
+                dashSec.classList.remove('hidden');
+                btnDash.className = "px-4 py-2 bg-emerald-600 rounded-lg text-sm font-medium transition hover:bg-emerald-500 shadow-lg shadow-emerald-900/35 text-slate-950 font-bold";
+                btnAnim.className = "px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm font-medium transition hover:bg-slate-700 text-slate-300";
+                renderDashboardSites();
+                renderWorkOrders();
+                updateWoSiteSelect();
+            }
         }
-      }
-      isDragging = false;
-      isPanning = false;
-    };
-    canvas.onmousemove = e => {
-      if (!isDragging && !isPanning) return;
-      const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
-      movedDist += Math.hypot(dx, dy);
-      if (isDragging) {
-        camPos.x -= dx * 0.04;
-        camPos.y = Math.max(1.5, camPos.y + dy * 0.04);
-      } else if (isPanning) {
-        camPos.x -= dx * 0.04;
-        camTarget.x -= dx * 0.04;
-        camPos.y += dy * 0.04;
-        camTarget.y += dy * 0.04;
-      }
-      prev = { x: e.clientX, y: e.clientY };
-    };
-    canvas.onwheel = e => {
-      e.preventDefault();
-      camPos.z = Math.max(2.5, Math.min(80, camPos.z + e.deltaY * 0.03));
-    };
 
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-      const nowSec = performance.now() * 0.001;
-
-      if (cur === 0 && groups[0].visible) {
-        const elapsedInStage0 = stage0StartTime === null ? 0 : (nowSec - stage0StartTime);
-        if (elapsedInStage0 < GRADING_ANIM_DURATION) {
-          gradingAnimGroup.visible = true;
-          const exSpan = 26;
-          const exPhase = (t * 0.25) % 2;
-          const exForward = exPhase < 1;
-          const exProg = exForward ? exPhase : (2 - exPhase);
-          excavator.position.x = -13 + exProg * exSpan;
-          excavator.rotation.y = exForward ? 0 : Math.PI;
-          exBoom.rotation.z = -0.35 + Math.sin(t * 4.5) * 0.14;
-
-          const bdSpan = 26;
-          const bdPhase = (t * 0.22 + 0.7) % 2;
-          const bdForward = bdPhase < 1;
-          const bdProg = bdForward ? bdPhase : (2 - bdPhase);
-          bulldozer.position.x = 13 - bdProg * bdSpan;
-          bulldozer.rotation.y = bdForward ? Math.PI : 0;
-          bdBlade.position.y = 0.36 + Math.sin(t * 4.0) * 0.04;
-        } else {
-          gradingAnimGroup.visible = false;
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+            if(modalId === 'woModal') updateWoSiteSelect();
+            if(modalId === 'billingModal') renderBillingTable();
         }
-      } else {
-        gradingAnimGroup.visible = false;
-      }
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
 
-      camera.position.lerp(camPos, 0.08);
-      camera.lookAt(camTarget);
-      renderer.render(scene, camera);
-    }
+        function toggleConstructionPhase(val) {
+            const container = document.getElementById('constructionPhaseContainer');
+            if(val === '施工中') {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        }
 
-    go(17);
-    animate();
+        let sitesData = [
+            { id: "CY-001", name: "嘉義布袋示範案場", status: "營運中 (發電中)", progress: 100, kw: 480.2, temp: 27.1, do: 6.4, health: "正常", owner: "張工" },
+            { id: "CY-001", name: "嘉義布袋示範案場", status: "營運中 (發電中)", progress: 100, kw: 480.2, temp: 27.1, do: 6.4, health: "正常", owner: "張工程師" },
+            { id: "TN-002", name: "台南七股光電漁場", status: "營運中 (發電中)", progress: 100, kw: 620.5, temp: 28.3, do: 5.8, health: "需注意 (逆變器溫升)", owner: "林主任" },
+            { id: "YL-003", name: "雲林口湖養殖專區", status: "施工中：主樑與V型斜撐組立", progress: 65, kw: 0, temp: 26.5, do: 6.9, health: "施工中", owner: "王工" }
+        ];
 
-    window.onresize = () => {
-      const el = canvas.parentElement;
-      if (!el) return;
-      renderer.setSize(el.clientWidth, el.clientHeight);
-      camera.aspect = el.clientWidth / el.clientHeight;
-      camera.updateProjectionMatrix();
-    };
-  </script>
+        let workOrders = [
+            { id: "WO-2026-01", site: "雲林口湖養殖專區", vendor: "XX營造工程", zone: "#1 ~ #20", item: "#42 鋼構組立與 V 型抗風斜撐鎖固", workers: 12, leader: "王工", status: "施工中", date: "2026-11-04", beforeImg: "施工前_地質夯實.jpg", afterImg: "施工後_鋼構立柱.jpg" },
+            { id: "WO-2026-02", site: "嘉義布袋示範案場", vendor: "XX機電實業", zone: "#21 ~ #40", item: "B 區水下溶氧感測器校正與維護", workers: 4, leader: "張工", status: "已審核歸檔", date: "2026-11-03", beforeImg: "維護前_感測器附著物.jpg", afterImg: "維護後_校正完成.jpg" }
+            { id: "WO-2026-01", site: "雲林口湖養殖專區", vendor: "立誠營造工程", zone: "#1 ~ #20", item: "#42 鋼構組立與 V 型抗風斜撐鎖固", workers: 12, leader: "王工", status: "施工中", date: "2026-11-04", beforeImg: "施工前_地質夯實.jpg", afterImg: "施工後_鋼構立柱.jpg" },
+            { id: "WO-2026-02", site: "嘉義布袋示範案場", vendor: "綠能機電實業", zone: "#21 ~ #40", item: "B 區水下溶氧感測器校正與維護", workers: 4, leader: "張工程師", status: "已審核歸檔", date: "2026-11-03", beforeImg: "維護前_感測器附著物.jpg", afterImg: "維護後_校正完成.jpg" }
+        ];
+
+        function renderBillingTable() {
+            const month = document.getElementById('filterMonth').value;
+            const vendor = document.getElementById('filterVendor').value;
+            const tbody = document.getElementById('billingTableBody');
+            tbody.innerHTML = "";
+
+            let filtered = workOrders.filter(wo => {
+                const matchMonth = wo.date.startsWith(month);
+                const matchVendor = (vendor === 'ALL' || wo.vendor === vendor);
+                return matchMonth && matchVendor;
+            });
+
+            let totalWorkers = 0;
+            let totalCount = filtered.length;
+
+            filtered.forEach(wo => {
+                totalWorkers += parseInt(wo.workers || 0);
+                const statusColor = wo.status === '已審核歸檔' ? 'bg-emerald-950 text-emerald-300 border-emerald-800' : wo.status === '施工中' ? 'bg-sky-950 text-sky-300 border-sky-800' : 'bg-amber-950 text-amber-300 border-amber-800';
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-900/60 transition font-mono">
+                        <td class="p-3 font-bold text-slate-200">${wo.id}</td>
+                        <td class="p-3">${wo.site}<br><span class="text-[10px] text-slate-400">${wo.zone}</span></td>
+                        <td class="p-3">${wo.vendor}</td>
+                        <td class="p-3 font-sans">${wo.item}</td>
+                        <td class="p-3 text-center font-bold text-emerald-400">${wo.workers} 人</td>
+                        <td class="p-3">${wo.leader}</td>
+                        <td class="p-3 text-slate-400">${wo.date}</td>
+                        <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full border ${statusColor} text-[10px]">${wo.status}</span></td>
+                    </tr>
+                `;
+            });
+
+            if(filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-500 font-mono">目前尚無符合條件的月份請款派工單資料</td></tr>`;
+            }
+
+            const estimatedAmount = totalWorkers * 3500;
+
+            document.getElementById('statCount').textContent = totalCount + " 筆";
+            document.getElementById('statWorkers').textContent = totalWorkers + " 人次";
+            document.getElementById('statAmount').textContent = "NT$ " + estimatedAmount.toLocaleString();
+        }
+
+        function exportToExcel() {
+            const month = document.getElementById('filterMonth').value;
+            const vendor = document.getElementById('filterVendor').value;
+
+            let filtered = workOrders.filter(wo => {
+                const matchMonth = wo.date.startsWith(month);
+                const matchVendor = (vendor === 'ALL' || wo.vendor === vendor);
+                return matchMonth && matchVendor;
+            });
+
+            if(filtered.length === 0) {
+                alert("目前無資料可供匯出！");
+                return;
+            }
+
+            let excelData = filtered.map(wo => ({
+                "派工單編號": wo.id,
+                "案場名稱": wo.site,
+                "施工區段": wo.zone,
+                "承攬廠商": wo.vendor,
+                "施工工項": wo.item,
+                "出工人數": wo.workers,
+                "現場負責人": wo.leader,
+                "施工日期": wo.date,
+                "派工單狀態": wo.status,
+                "施工前照片": wo.beforeImg,
+                "施工後照片": wo.afterImg
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(excelData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, `${month} 請款明細`);
+            XLSX.writeFile(workbook, `AquaSolar_${month}_請款彙整報表.xlsx`);
+            XLSX.writeFile(workbook, `AISystem_${month}_請款彙整報表.xlsx`);
+        }
+
+        function handleNewSite(e) {
+            e.preventDefault();
+            const id = document.getElementById('newSiteId').value.trim();
+            const name = document.getElementById('newSiteName').value.trim();
+            const statusType = document.getElementById('newSiteStatus').value;
+            const phase = document.getElementById('newSitePhase').value;
+            const owner = document.getElementById('newSiteOwner').value.trim();
+
+            const isOp = statusType.includes("營運中");
+            const statusText = isOp ? "營運中 (發電中)" : `施工中：${phase}`;
+
+            sitesData.unshift({
+                id, name, status: statusText,
+                progress: isOp ? 100 : 50,
+                kw: isOp ? 500.0 : 0,
+                temp: 27.0, do: 6.5,
+                health: isOp ? "正常" : "施工中",
+                owner
+            });
+
+            renderDashboardSites();
+            closeModal('siteModal');
+            document.getElementById('siteForm').reset();
+            document.getElementById('constructionPhaseContainer').classList.add('hidden');
+        }
+
+        function handleNewWO(e) {
+            e.preventDefault();
+            const site = document.getElementById('woSiteSelect').value;
+            const vendor = document.getElementById('woVendor').value.trim();
+            const zone = document.getElementById('woZone').value.trim();
+            const workers = document.getElementById('woWorkers').value;
+            const leader = document.getElementById('woLeader').value.trim();
+            const item = document.getElementById('woItem').value.trim();
+            const status = document.getElementById('woStatus').value;
+            const beforeFile = document.getElementById('woBeforePhoto').files[0]?.name || "施工前照片.jpg";
+            const afterFile = document.getElementById('woAfterPhoto').files[0]?.name || "施工後照片.jpg";
+            const today = new Date().toISOString().split('T')[0];
+
+            workOrders.unshift({
+                id: "WO-" + Math.floor(1000 + Math.random() * 9000),
+                site, vendor, zone, item, workers, leader, status, date: today,
+                beforeImg: beforeFile, afterImg: afterFile
+            });
+
+            renderWorkOrders();
+            closeModal('woModal');
+            document.getElementById('woForm').reset();
+        }
+
+        function updateWoSiteSelect() {
+            const select = document.getElementById('woSiteSelect');
+            select.innerHTML = "";
+            sitesData.forEach(s => {
+                select.innerHTML += `<option value="${s.name}">${s.name} (${s.id})</option>`;
+            });
+        }
+
+        function openDetailModal(siteId) {
+            const site = sitesData.find(s => s.id === siteId);
+            if(!site) return;
+            document.getElementById('detailSiteId').textContent = site.id;
+            document.getElementById('detailSiteName').textContent = site.name;
+            document.getElementById('detailKw').textContent = site.kw + " kW";
+            document.getElementById('detailDo').textContent = site.do + " mg/L";
+            document.getElementById('detailTemp').textContent = site.temp + " °C";
+            openModal('detailModal');
+        }
+
+        function renderDashboardSites() {
+            const grid = document.getElementById('site-grid');
+            grid.innerHTML = "";
+            sitesData.forEach(site => {
+                const isOperating = site.progress === 100;
+                grid.innerHTML += `
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-xs font-mono font-bold text-emerald-400 bg-emerald-950 border border-emerald-800/50 px-2.5 py-1 rounded-full">${site.id}</span>
+                                <h3 class="text-lg font-bold mt-2">${site.name}</h3>
+                            </div>
+                            <span class="text-xs font-mono px-2.5 py-1 rounded-full ${isOperating ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-amber-950 text-amber-300 border border-amber-800'}">${site.status}</span>
+                        </div>
+                        ${isOperating ? `
+                            <div class="grid grid-cols-2 gap-3 bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-sm">
+                                <div>
+                                    <div class="text-slate-400 text-xs">即時發電功率</div>
+                                    <div class="text-lg font-mono font-bold text-emerald-400">${site.kw} kW</div>
+                                </div>
+                                <div>
+                                    <div class="text-slate-400 text-xs">水質溶氧量</div>
+                                    <div class="text-lg font-mono font-bold text-sky-400">${site.do} mg/L</div>
+                                </div>
+                                <div>
+                                    <div class="text-slate-400 text-xs">水溫</div>
+                                    <div class="font-mono font-medium">${site.temp} °C</div>
+                                </div>
+                                <div>
+                                    <div class="text-slate-400 text-xs">設備狀態</div>
+                                    <div class="font-medium text-emerald-400 text-xs mt-1">${site.health}</div>
+                                </div>
+                            </div>
+                        ` : `
+                            <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-center space-y-2">
+                                <div class="text-xs text-slate-400">目前建置進度</div>
+                                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                                    <div class="bg-amber-500 h-full" style="width: ${site.progress}%"></div>
+                                </div>
+                                <div class="text-xs font-mono text-amber-400 font-bold">${site.progress}% 完成</div>
+                            </div>
+                        `}
+                        <button onclick="openDetailModal('${site.id}')" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-center">
+                            <i class="fa-solid fa-chart-line mr-1.5 text-emerald-400"></i> 查看詳細 IoT 數據與設備控制
+                        </button>
+                    </div>
+                `;
+            });
+        }
+
+        function renderWorkOrders() {
+            const list = document.getElementById('work-order-list');
+            list.innerHTML = "";
+            workOrders.forEach(wo => {
+                const statusColor = wo.status === '已審核歸檔' ? 'bg-emerald-950 text-emerald-300 border-emerald-800' : wo.status === '施工中' ? 'bg-sky-950 text-sky-300 border-sky-800' : 'bg-amber-950 text-amber-300 border-amber-800';
+                list.innerHTML += `
+                    <div class="bg-slate-950/60 border border-slate-800/80 p-3.5 rounded-xl space-y-2 text-xs">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-slate-200 text-sm">${wo.item}</span>
+                            <span class="px-2.5 py-0.5 rounded-full font-mono border ${statusColor}">${wo.status}</span>
+                        </div>
+                        <div class="text-slate-400 font-mono grid grid-cols-2 gap-1">
+                            <span>案場：${wo.site} (${wo.zone})</span>
+                            <span>廠商：${wo.vendor}</span>
+                            <span>出工：${wo.workers}人 ｜ 負責人：${wo.leader}</span>
+                            <span>日期：${wo.date}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 flex gap-3 pt-1 border-t border-slate-800/80 font-mono">
+                            <span><i class="fa-solid fa-image text-emerald-400 mr-1"></i>前：${wo.beforeImg}</span>
+                            <span><i class="fa-solid fa-image text-sky-400 mr-1"></i>後：${wo.afterImg}</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // ================= 3D 模型與生命週期動畫核心  =================
+        // ================= 3D 模型與生命週期動畫核心 =================
+        const STAGES=[
+          {t:"基樁定位與打樁工程",w:"2 週",tag:"Civil",
+           pts:[
+             "使用紗線定位保證支架在一條直線 (公差±20mm)",
+             "控制樁頂板孔位方向 (D300/D400 依圖面規範打入)",
+             "確保最高與最低樁高差不超過 60mm"
+           ],
+           dims:"軸線跨距 4500mm ｜ 樁頂標高控制"},
+          {t:"立柱安裝與底盤螺桿固定",w:"2 週",tag:"Structure",
+           pts:[
+             "安裝 W8*10 立柱與 D300/D400 底盤",
+             "使用美制 5 級 (7/8吋) 220mm 螺桿與螺母鎖固",
+             "依照手冊規範執行扭矩值"
+           ],
+           dims:"立柱高度 1809mm ｜ 採對稱相對安裝"},
+          {t:"主樑、V型斜撐與走道挑梁組立",w:"3 週",tag:"Structure",
+           pts:[
+             "安裝 C120 主樑與 C90 抗風斜撐",
+             "安裝走道挑梁並鎖固 M12/M20 六角螺栓",
+             "確實執行防鏽與刮花位置噴塗防腐漆"
+           ],
+           dims:"主樑 C120x45 ｜ 抗風斜撐 V 型佈置"},
+          {t:"檩條鋪設與安全母索安裝",w:"2 週",tag:"Structure",
+           pts:[
+             "安裝 C150 檩條及檩條連接件",
+             "於走道上方主樑預留孔位安裝扣環與安全母索",
+             "鋪設 600mm 寬走道鋼板網並鎖固專用壓塊"
+           ],
+           dims:"檩條規格 C150x45 ｜ 走道鋼板網"},
+          {t:"太陽能光電模組與逆變器架設",w:"3 週",tag:"Solar",
+           pts:[
+             "安裝光電模組並調整角度",
+             "使用邊壓碼、中壓碼與圓頭方頸螺栓固定",
+             "安裝逆變器方管橫梁與逆變器背板"
+           ],
+           dims:"組件規格 450W+ ｜ 搭配中壓碼夾固"},
+          {t:"系統併網發電與 AI 智慧維運",w:"持續營運",tag:"Operation",
+           pts:[
+             "太陽能系統正式併網送電運行",
+             "啟動 AI 漁業水質異常預警與自動增氧機聯防",
+             "定期巡檢螺栓緊固與防鏽狀況"
+           ],
+           dims:"年發電量預估 65 萬度 ｜ 智慧聯防運作中"}
+        ];
+
+        const canvas=document.getElementById('c');
+        const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+        renderer.setSize(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight);
+        renderer.shadowMap.enabled=true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        const scene=new THREE.Scene();
+        scene.background=new THREE.Color('#0a111e');
+        scene.fog=new THREE.Fog('#0a111e', 60, 180);
+
+        const camera=new THREE.PerspectiveCamera(45, canvas.parentElement.clientWidth / canvas.parentElement.clientHeight, 0.1, 1000);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+        const sun=new THREE.DirectionalLight(0xffffff, 1.4);
+        sun.position.set(25, 45, 35);
+        sun.castShadow=true;
+        sun.shadow.mapSize.width = 2048;
+        sun.shadow.mapSize.height = 2048;
+        scene.add(sun);
+
+        const groundMat = new THREE.MeshStandardMaterial({color: 0x6e5c4a, roughness: 0.9});
+        const ground=new THREE.Mesh(new THREE.PlaneGeometry(200, 200), groundMat);
+        ground.rotation.x=-Math.PI/2;
+        ground.position.y=-0.05;
+        ground.receiveShadow=true;
+        scene.add(ground);
+
+        const groups=STAGES.map(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);return g;});
+
+        // 階段 0: 基樁基座
+        const pileMat = new THREE.MeshStandardMaterial({color:0x94a3b8, roughness:0.5});
+        for(let x=-15; x<=15; x+=7.5){
+            for(let z=-10; z<=10; z+=10){
+                const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 3.5, 16), pileMat);
+                pile.position.set(x, 1.75, z);
+                pile.castShadow = true;
+                groups[0].add(pile);
+            }
+        }
+
+        // 階段 1: 立柱
+        const steelMat = new THREE.MeshStandardMaterial({color:0xe2e8f0, metalness:0.8, roughness:0.2});
+        for(let x=-15; x<=15; x+=7.5){
+            for(let z=-10; z<=10; z+=10){
+                const col = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.2, 0.2), steelMat);
+                col.position.set(x, 3.4, z);
+                col.castShadow = true;
+                groups[1].add(col);
+            }
+        }
+
+        // 階段 2: 主樑與斜撐
+        for(let x=-15; x<=15; x+=7.5){
+            for(let z=-10; z<=10; z+=10){
+                const beam = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.25, 7), steelMat);
+                beam.position.set(x, 5.1, z);
+                beam.castShadow = true;
+                groups[2].add(beam);
+
+                const braceL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.5, 8), steelMat);
+                braceL.position.set(x - 0.4, 4.0, z);
+                braceL.rotation.z = 0.55;
+                groups[2].add(braceL);
+
+                const braceR = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.5, 8), steelMat);
+                braceR.position.set(x + 0.4, 4.0, z);
+                braceR.rotation.z = -0.55;
+                groups[2].add(braceR);
+            }
+        }
+
+        // 階段 3: 檩條與走道
+        // 階段 3: 檩條與走道網
+        const purlinGroup = new THREE.Group();
+        for(let z=-12; z<=12; z+=2.2){
+            const purlin = new THREE.Mesh(new THREE.BoxGeometry(32, 0.15, 0.15), steelMat);
+            purlin.position.set(0, 5.3, z);
+            purlinGroup.add(purlin);
+        }
+        const catwalk = new THREE.Mesh(new THREE.BoxGeometry(32, 0.05, 0.8), new THREE.MeshStandardMaterial({color:0x10b981, roughness:0.3}));
+        catwalk.position.set(0, 5.25, 0);
+        purlinGroup.add(catwalk);
+        groups[3].add(purlinGroup);
+
+        // 階段 4: 光電板與逆變器
+        const panelGroup=new THREE.Group();
+        for(let x=-14; x<=14; x+=3.4){
+          for(let z=-11; z<=11; z+=2.4){
+            const pan=new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 2.2),new THREE.MeshStandardMaterial({color:0x090d16, metalness:0.95, roughness:0.1}));
+            pan.position.set(x, 5.5, z);
+            pan.rotation.x=0.22;
+            pan.castShadow = true;
+            panelGroup.add(pan);
+          }
+        }
+        const inverter = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.2, 0.4), new THREE.MeshStandardMaterial({color:0xf59e0b}));
+        inverter.position.set(0, 4.5, -2);
+        panelGroup.add(inverter);
+        groups[4].add(panelGroup);
+
+        // 階段 5: 發電指示燈
+        const lightIndicator=new THREE.Mesh(new THREE.SphereGeometry(0.8),new THREE.MeshBasicMaterial({color:0x38bdf8}));
+        lightIndicator.position.set(0, 7.5, 0);
+        groups[5].add(lightIndicator);
+
+        let cur=-1,playing=false,timer=null,curCamMode='actual';
+        const $steps=document.getElementById('steps'),$detail=document.getElementById('detail');
+        STAGES.forEach((s,i)=>{
+          const li=document.createElement('li');
+          li.innerHTML=`<button type="button" class="w-full text-left px-5 py-3 hover:bg-slate-800/50 transition flex items-center justify-between"><div class="flex items-center space-x-3"><span class="n font-mono text-xs text-slate-500">${String(i+1).padStart(2,'0')}</span><span class="font-medium text-sm">${s.t}</span></div><span class="w font-mono text-xs text-slate-400">${s.w}</span></button>`;
+          li.querySelector('button').onclick=()=>{halt();go(i);};
+          $steps.appendChild(li);
+        });
+
+        function go(i){
+          i=Math.max(0,Math.min(STAGES.length-1,i));
+          cur=i;
+          groups.forEach((g,k)=>g.visible=k<=i);
+          const s=STAGES[i];
+          $detail.innerHTML=`<div class="tag font-mono text-xs text-emerald-400">STEP ${String(i+1).padStart(2,'0')} · ${s.tag}</div><h3 class="text-lg font-bold">${s.t}</h3><div class="meta text-xs text-slate-400 font-mono">預估工期：${s.w}</div><ul class="text-xs space-y-1.5 pl-4 list-disc text-slate-300">${s.pts.map(p=>`<li>${p}</li>`).join('')}</ul><div class="dims text-xs font-mono bg-emerald-950/40 border border-emerald-500/30 p-2.5 rounded-lg text-emerald-300">${s.dims}</div>`;
+          [...$steps.children].forEach((li,k)=>li.className=k<i?'done opacity-60':k===i?'on bg-emerald-950/20 border-l-4 border-emerald-500':'opacity-50');
+          document.getElementById('count').textContent=`${i+1} / ${STAGES.length}`;
+          document.getElementById('bar').style.width=((i+1)/STAGES.length*100)+'%';
+        }
+        function halt(){playing=false;clearInterval(timer);document.getElementById('play').textContent='自動播放動畫';}
+
+        document.getElementById('prev').onclick=()=>{halt();go(cur-1);};
+        document.getElementById('next').onclick=()=>{halt();go(cur+1);};
+        document.getElementById('play').onclick=()=>{
+          if(playing){halt();return;}
+          playing=true;document.getElementById('play').textContent='暫停動畫';
+          if(cur>=STAGES.length-1)go(0);else go(cur+1);
+          timer=setInterval(()=>{if(cur>=STAGES.length-1){halt();return;}go(cur+1);},3500);
+        };
+
+        const VIEWS={
+          actual:{pos:[6, 2.5, 10], target:[0, 4.5, 0]},
+          site:{pos:[0, 35, 42], target:[0, 2, 0]},
+          top:{pos:[0, 40, 0.1], target:[0, 0, 0]}
+        };
+        let camPos=new THREE.Vector3(...VIEWS.actual.pos), camTarget=new THREE.Vector3(...VIEWS.actual.target);
+        document.querySelectorAll('.view-btn').forEach(b=>b.onclick=function(){
+          curCamMode = this.dataset.v;
+          const v=VIEWS[curCamMode];
+          camPos.set(...v.pos); camTarget.set(...v.target);
+          document.querySelectorAll('.view-btn').forEach(x=>x.classList.remove('bg-emerald-600','text-slate-950','font-bold'));
+          this.classList.add('bg-emerald-600','text-slate-950','font-bold');
+        });
+
+        // 滑鼠互動：左鍵旋轉、右鍵（或 Shift+左鍵）平移、滾輪縮放
+        let isDragging=false, isPanning=false, prevMouse={x:0, y:0};
+        canvas.onmousedown=e=>{
+          if(e.button === 2 || e.shiftKey) {
+            isPanning = true;
+          } else {
+            isDragging = true;
+          }
+          prevMouse={x:e.clientX, y:e.clientY};
+        };
+        canvas.oncontextmenu = e => e.preventDefault(); // 防止右鍵選單彈出
+        canvas.oncontextmenu = e => e.preventDefault();
+        window.onmouseup=()=>{ isDragging=false; isPanning=false; };
+
+        canvas.onmousemove=e=>{
+          const dx=e.clientX-prevMouse.x, dy=e.clientY-prevMouse.y;
+          if(isDragging) {
+            camPos.x-=dx*0.05; camPos.y+=dy*0.05;
+          } else if(isPanning) {
+            // 左右/上下平移 (同時平移相機與目標點)
+            camPos.x -= dx * 0.05;
+            camTarget.x -= dx * 0.05;
+            camPos.y += dy * 0.05;
+            camTarget.y += dy * 0.05;
+          }
+          prevMouse={x:e.clientX, y:e.clientY};
+        };
+
+        // 滾輪縮放
+        canvas.onwheel = e => {
+          e.preventDefault();
+          camPos.z += e.deltaY * 0.05;
+          camPos.z = Math.max(5, Math.min(100, camPos.z));
+        };
+
+        function animate(){
+          requestAnimationFrame(animate);
+          camera.position.lerp(camPos, 0.08);
+          camera.lookAt(camTarget);
+          renderer.render(scene, camera);
+        }
+        go(2);
+        animate();
+        window.onresize=()=>{
+          const container = canvas.parentElement;
+          if(!container) return;
+          const w = container.clientWidth;
+          const h = container.clientHeight;
+          renderer.setSize(w, h);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        };
+
+        renderDashboardSites();
+        renderWorkOrders();
+    </script>
 </body>
 </html>
