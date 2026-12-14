@@ -396,8 +396,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 
     <script>
         const STORAGE_KEYS = {
-            sites: "gr_ai_sites_v4",
-            workOrders: "gr_ai_workOrders_v4"
+            sites: "gr_ai_sites_v5",
+            workOrders: "gr_ai_workOrders_v5"
         };
 
         const DEFAULT_SITES = [
@@ -822,8 +822,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           { name: "DC結線", phase: "DC 系統", note: "完成各模組組串直流端接線，完整收束於模組範圍內不突出。" },
           { name: "DC串接", phase: "DC 系統", note: "DC 串接線於模組下方沿各跨檩條與主樑下方走線，完整收束於陣列跨距內。" },
           { name: "線槽安裝", phase: "DC 系統", note: "沿主樑下方與後側匯流軸安裝線槽，整齊收束線纜。" },
-          { name: "INV安裝", phase: "DC 系統", note: "支撐鋼構下移至適當高度，INV 機體上移並鎖固於該支撐鋼構上，含垂接線管與 M12 螺栓點位。" },
-          { name: "步道安裝", phase: "安全與走道", note: "由 AA 側立柱外伸 600mm 挑梁配 630mm 小斜撐，鎖上長橫梁、走道檩條、M8 螺栓點位與走道鋼板網。" },
+          { name: "INV安裝", phase: "DC 系統", note: "INV 機體配置於後側線槽上方與主樑下方空間，含 M12 螺栓點位與垂接線管。" },
+          { name: "步道安裝", phase: "安全與走道", note: "由 AA 側立柱外伸 600mm 挑梁配下方斜撐，鎖上長橫梁、走道檩條、M8 螺栓點位與走道鋼板網。" },
           { name: "安全母鎖安裝", phase: "安全與走道", note: "於走道上方主樑尾端預留孔位安裝扣環並穿設安全母索。" },
           { name: "AC結線", phase: "AC 與 PCU 站", note: "INV 交流側結線匯集至離 PCU 站最近基樁，再由該基樁下方走 HDPE 軟管拉 AC 線至 PCU 站。" },
           { name: "PCU站基樁打設", phase: "AC 與 PCU 站", note: "於 PCU 站區完成高架支撐基樁打設。" },
@@ -1236,6 +1236,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           addBeamAlignedSegment(groups[8], x, beamZStart + 0.2, aaZ + 0.2, -0.09, 0.05, 0.05, matDC);
         });
 
+        // 10. 線槽安裝
         const aaBeamY = getBeamY(aaZ);
         const invSupportY = aaBeamY - 0.34;
         const invSupportZ = aaZ + 0.24;
@@ -1243,27 +1244,29 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         rearTray.position.set(arrayCenterX, invSupportY, invSupportZ);
         groups[9].add(rearTray);
 
+        // 11. INV安裝：移至紅框標示的上方位置（後側線槽上方與主樑下方空間）
         xs.slice(1, -1).forEach(x => {
-          const invH = 0.56;
-          const invY = invSupportY - 0.055 - invH * 0.5;
-          const invZ = invSupportZ + 0.04;
-          const inv = new THREE.Mesh(new THREE.BoxGeometry(0.56, invH, 0.26), matINV);
+          const invH = 0.32;
+          const invZ = invSupportZ - 0.10;
+          const invY = getBeamY(invZ) - 0.26;
+          const inv = new THREE.Mesh(new THREE.BoxGeometry(0.56, invH, 0.22), matINV);
           inv.position.set(x, invY, invZ);
           groups[10].add(inv);
 
-          addScrewPoint(groups[10], x - 0.20, invY + 0.16, invZ + 0.15, "M12", 0.032, 0.05);
-          addScrewPoint(groups[10], x + 0.20, invY + 0.16, invZ + 0.15, "M12", 0.032, 0.05);
+          addScrewPoint(groups[10], x - 0.20, invY + 0.10, invZ + 0.12, "M12", 0.030, 0.045);
+          addScrewPoint(groups[10], x + 0.20, invY + 0.10, invZ + 0.12, "M12", 0.030, 0.045);
 
           const loopCurve = new THREE.CatmullRomCurve3([
             new THREE.Vector3(x, invY - invH * 0.5, invZ),
-            new THREE.Vector3(x + 0.08, invY - invH * 0.5 - 0.26, invZ + 0.04),
-            new THREE.Vector3(x + 0.18, invY - invH * 0.5 - 0.08, invZ)
+            new THREE.Vector3(x + 0.06, invY - invH * 0.5 - 0.18, invSupportZ + 0.04),
+            new THREE.Vector3(x + 0.14, invSupportY + 0.05, invSupportZ)
           ]);
-          const conduit = new THREE.Mesh(new THREE.TubeGeometry(loopCurve, 14, 0.045, 8, false), matConduit);
+          const conduit = new THREE.Mesh(new THREE.TubeGeometry(loopCurve, 14, 0.040, 8, false), matConduit);
           groups[10].add(conduit);
         });
 
-        const walkwayY = aaBeamY - 0.62;
+        // 12. 步道安裝：整體往下移，小斜撐從立柱下方斜撐至挑梁下方
+        const walkwayY = flangeBaseY + aaColH * 0.38;
         const walkwayZ = aaZ + 0.95;
         xs.forEach(x => {
           const armLen = 0.75;
@@ -1272,7 +1275,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           groups[11].add(arm);
 
           groups[11].add(createStrutBetween(
-            [x, flangeBaseY + aaColH * 0.35, aaZ],
+            [x, flangeBaseY + 0.08, aaZ],
             [x, walkwayY - 0.14, aaZ + 0.63],
             0.07,
             matBrace
