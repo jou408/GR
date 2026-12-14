@@ -53,7 +53,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 
         <!---------------- 模組一：18 道施工工序 3D 建置模擬介面 ---------------->
         <section id="section-anim" class="col-span-12 grid grid-cols-1 lg:grid-cols-12 h-full absolute inset-0 bg-slate-950 z-10">
-            <!-- 左側 3D 畫布與 HUD -->
             <div class="col-span-12 lg:col-span-8 relative h-full bg-[#0a111e]" id="stage">
                 <canvas id="c" aria-label="18道施工工序展示 3D 模型" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
 
@@ -62,7 +61,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                     <div id="hudTitle" class="text-lg font-bold text-white mt-0.5">18. AC進線</div>
                 </div>
 
-                <!-- 點擊螺絲／螺栓扭力規範浮窗 -->
                 <div id="torqueCard" class="hidden absolute right-4 top-4 z-20 w-72 bg-slate-900/95 backdrop-blur-md border border-amber-400/50 rounded-xl p-4 shadow-2xl">
                     <div class="flex items-start justify-between gap-2">
                         <div>
@@ -78,7 +76,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                     <p id="tqNote" class="text-xs text-slate-300 mt-2.5 leading-relaxed mb-0"></p>
                 </div>
 
-                <!-- 視角切換 -->
                 <div class="absolute left-4 bottom-20 flex flex-col gap-1.5">
                     <button type="button" data-v="iso" class="view-btn px-3 py-1.5 bg-emerald-600 text-slate-950 font-bold text-xs rounded-md border border-slate-700 text-left font-mono">全場斜視</button>
                     <button type="button" data-v="joint" class="view-btn px-3 py-1.5 bg-slate-900/90 hover:bg-slate-800 text-xs rounded-md border border-slate-700 text-left font-mono">樁頂螺桿/螺栓特寫</button>
@@ -86,7 +83,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                     <button type="button" data-v="pcu" class="view-btn px-3 py-1.5 bg-slate-900/90 hover:bg-slate-800 text-xs rounded-md border border-slate-700 text-left font-mono">PCU 站區</button>
                 </div>
 
-                <!-- 圖例 -->
                 <div class="absolute left-4 bottom-4 flex flex-wrap gap-3 text-xs text-slate-300 bg-slate-900/85 px-3 py-2 rounded-lg border border-slate-800 pointer-events-none">
                     <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-slate-400 mr-1"></span>PHC樁(2×7)/法蘭/鋼構</span>
                     <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-amber-400 mr-1"></span>螺桿/可點選壓碼鎖點/DC/INV</span>
@@ -99,7 +95,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                 </div>
             </div>
 
-            <!-- 右側 18 步控制與說明 -->
             <aside class="col-span-12 lg:col-span-4 bg-slate-900 border-l border-slate-800 flex flex-col h-full overflow-hidden">
                 <div class="p-3.5 border-b border-slate-800 flex gap-2 items-center bg-slate-950">
                     <button id="prev" type="button" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-medium border border-slate-700">上一步</button>
@@ -119,7 +114,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
             <div class="col-span-12 flex flex-wrap justify-between items-center gap-3 bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-lg">
                 <div>
                     <h2 class="text-xl font-bold text-emerald-400">營運中案場與 IoT 即時監控</h2>
-                    <p class="text-slate-400 text-sm mt-0.5">即時追蹤各案場發電效能、水質溶氧狀況與施工派工單（已啟用本機自動儲存）</p>
+                    <p class="text-slate-400 text-sm mt-0.5">派工單異動會即時連動案場完成率、請款彙整與 Excel 匯出（已啟用本機自動儲存）</p>
                 </div>
                 <div class="flex gap-2.5">
                     <button onclick="resetStoredData()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3.5 py-2 rounded-xl text-xs font-mono text-slate-300 transition flex items-center">
@@ -191,8 +186,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                     <label class="block text-slate-400 text-xs mb-1">承攬廠商篩選</label>
                     <select id="filterVendor" onchange="renderBillingTable()" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-xs font-mono">
                         <option value="ALL">全部廠商</option>
-                        <option value="XX營造工程">XX營造工程</option>
-                        <option value="XX機電實業">XX機電實業</option>
+                        <option value="立誠營造工程">立誠營造工程</option>
+                        <option value="綠能機電實業">綠能機電實業</option>
                     </select>
                 </div>
                 <div class="flex items-end">
@@ -303,7 +298,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-slate-400 text-xs mb-1">承攬廠商名稱</label>
-                        <input type="text" id="woVendor" required placeholder="例: XX營造工程" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                        <input type="text" id="woVendor" required placeholder="例: 立誠營造工程" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
                     </div>
                     <div>
                         <label class="block text-slate-400 text-xs mb-1">場域 / 施工區段</label>
@@ -316,8 +311,22 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                         <input type="number" id="woWorkers" min="1" value="8" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500 font-mono">
                     </div>
                     <div>
+                        <label class="block text-slate-400 text-xs mb-1">施工日期</label>
+                        <input type="date" id="woDate" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500 font-mono text-xs">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
                         <label class="block text-slate-400 text-xs mb-1">現場負責人</label>
                         <input type="text" id="woLeader" required placeholder="例: 張工程師" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 text-xs mb-1">派工單狀態</label>
+                        <select id="woStatus" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500 font-mono text-xs">
+                            <option value="施工中">施工中</option>
+                            <option value="已完工待驗收">已完工待驗收</option>
+                            <option value="已審核歸檔">已審核歸檔</option>
+                        </select>
                     </div>
                 </div>
                 <div>
@@ -333,14 +342,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                         <label class="block text-slate-400 text-xs mb-1">施工後照片上傳</label>
                         <input type="file" id="woAfterPhoto" accept="image/*" class="w-full text-xs text-slate-400 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-sky-400 hover:file:bg-slate-700">
                     </div>
-                </div>
-                <div>
-                    <label class="block text-slate-400 text-xs mb-1">派工單狀態</label>
-                    <select id="woStatus" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500 font-mono text-xs">
-                        <option value="施工中">施工中</option>
-                        <option value="已完工待驗收">已完工待驗收</option>
-                        <option value="已審核歸檔">已審核歸檔</option>
-                    </select>
                 </div>
                 <div class="flex justify-end gap-3 pt-3">
                     <button type="button" onclick="closeModal('woModal')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-medium transition">取消</button>
@@ -395,20 +396,26 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 
     <script>
         const STORAGE_KEYS = {
-            sites: "gr_ai_sites_v1",
-            workOrders: "gr_ai_workOrders_v1"
+            sites: "gr_ai_sites_v2",
+            workOrders: "gr_ai_workOrders_v2"
         };
 
         const DEFAULT_SITES = [
-            { id: "CY-001", name: "嘉義布袋示範案場", status: "營運中 (發電中)", progress: 100, kw: 480.2, temp: 27.1, do: 6.4, health: "正常", owner: "張工程師" },
-            { id: "TN-002", name: "台南七股光電漁場", status: "營運中 (發電中)", progress: 100, kw: 620.5, temp: 28.3, do: 5.8, health: "需注意 (逆變器溫升)", owner: "林主任" },
-            { id: "YL-003", name: "雲林口湖養殖專區", status: "施工中：主樑與V型斜撐組立", progress: 65, kw: 0, temp: 26.5, do: 6.9, health: "施工中", owner: "王工程師" }
+            { id: "CY-001", name: "嘉義布袋示範案場", status: "營運中 (發電中)", progress: 100, kw: 480.2, temp: 27.1, do: 6.4, health: "正常", owner: "張工程師", woDriven: false },
+            { id: "TN-002", name: "台南七股光電漁場", status: "營運中 (發電中)", progress: 100, kw: 620.5, temp: 28.3, do: 5.8, health: "需注意 (逆變器溫升)", owner: "林主任", woDriven: false },
+            { id: "YL-003", name: "雲林口湖養殖專區", status: "施工中：主樑與V型斜撐組立", progress: 65, kw: 0, temp: 26.5, do: 6.9, health: "施工中", owner: "王工", woDriven: true }
         ];
 
         const DEFAULT_WORK_ORDERS = [
-            { id: "WO-2026-01", site: "雲林口湖養殖專區", vendor: "XX營造工程", zone: "#1 ~ #20", item: "#42 鋼構組立與 V 型抗風斜撐鎖固", workers: 12, leader: "王工程師", status: "施工中", date: "2026-11-04", beforeImg: "施工前_地質夯實.jpg", afterImg: "施工後_鋼構立柱.jpg" },
-            { id: "WO-2026-02", site: "嘉義布袋示範案場", vendor: "XX機電實業", zone: "#21 ~ #40", item: "B 區水下溶氧感測器校正與維護", workers: 4, leader: "張工程師", status: "已審核歸檔", date: "2026-11-03", beforeImg: "維護前_感測器附著物.jpg", afterImg: "維護後_校正完成.jpg" }
+            { id: "WO-2026-01", site: "雲林口湖養殖專區", vendor: "立誠營造工程", zone: "#1 ~ #20", item: "#42 鋼構組立與 V 型抗風斜撐鎖固", workers: 12, leader: "王工", status: "施工中", date: "2026-11-04", beforeImg: "施工前_地質夯實.jpg", afterImg: "施工後_鋼構立柱.jpg" },
+            { id: "WO-2026-02", site: "嘉義布袋示範案場", vendor: "綠能機電實業", zone: "#21 ~ #40", item: "B 區水下溶氧感測器校正與維護", workers: 4, leader: "張工程師", status: "已審核歸檔", date: "2026-11-03", beforeImg: "維護前_感測器附著物.jpg", afterImg: "維護後_校正完成.jpg" }
         ];
+
+        const STATUS_WEIGHT = {
+            "施工中": 40,
+            "已完工待驗收": 80,
+            "已審核歸檔": 100
+        };
 
         function loadStoredArray(key, fallback) {
             try {
@@ -430,18 +437,53 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
             }
         }
 
-        function resetStoredData() {
-            sitesData = DEFAULT_SITES.map(item => ({ ...item }));
-            workOrders = DEFAULT_WORK_ORDERS.map(item => ({ ...item }));
+        let sitesData = loadStoredArray(STORAGE_KEYS.sites, DEFAULT_SITES);
+        let workOrders = loadStoredArray(STORAGE_KEYS.workOrders, DEFAULT_WORK_ORDERS);
+
+        function syncSiteProgressFromWorkOrders() {
+            sitesData.forEach(site => {
+                const related = workOrders.filter(wo => wo.site === site.name);
+                if (related.length > 0 && (site.woDriven || site.progress < 100)) {
+                    const sum = related.reduce((acc, wo) => acc + (STATUS_WEIGHT[wo.status] ?? 40), 0);
+                    site.progress = Math.round(sum / related.length);
+                    site.woDriven = true;
+                    const doneCount = related.filter(wo => wo.status === "已審核歸檔").length;
+                    site.status = site.progress === 100
+                        ? "派工完成 (待併網／驗收)"
+                        : `施工中：派工完成 ${doneCount}/${related.length} 筆`;
+                }
+            });
+        }
+
+        function syncVendorFilterOptions() {
+            const select = document.getElementById('filterVendor');
+            if (!select) return;
+            const currentVal = select.value || "ALL";
+            const vendors = Array.from(new Set(workOrders.map(wo => wo.vendor).filter(Boolean)));
+            select.innerHTML = `<option value="ALL">全部廠商</option>` +
+                vendors.map(v => `<option value="${v}">${v}</option>`).join("");
+            if (vendors.includes(currentVal) || currentVal === "ALL") {
+                select.value = currentVal;
+            }
+        }
+
+        function refreshAllViews() {
+            syncSiteProgressFromWorkOrders();
             saveStoredData();
             renderDashboardSites();
             renderWorkOrders();
             updateWoSiteSelect();
+            syncVendorFilterOptions();
             renderBillingTable();
         }
 
-        let sitesData = loadStoredArray(STORAGE_KEYS.sites, DEFAULT_SITES);
-        let workOrders = loadStoredArray(STORAGE_KEYS.workOrders, DEFAULT_WORK_ORDERS);
+        function resetStoredData() {
+            sitesData = DEFAULT_SITES.map(item => ({ ...item }));
+            workOrders = DEFAULT_WORK_ORDERS.map(item => ({ ...item }));
+            document.getElementById('filterMonth').value = "2026-11";
+            document.getElementById('filterVendor').value = "ALL";
+            refreshAllViews();
+        }
 
         function switchMainTab(tab) {
             const animSec = document.getElementById('section-anim');
@@ -460,16 +502,23 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                 dashSec.classList.remove('hidden');
                 btnDash.className = "px-4 py-2 bg-emerald-600 rounded-lg text-sm font-medium transition hover:bg-emerald-500 shadow-lg shadow-emerald-900/35 text-slate-950 font-bold";
                 btnAnim.className = "px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm font-medium transition hover:bg-slate-700 text-slate-300";
-                renderDashboardSites();
-                renderWorkOrders();
-                updateWoSiteSelect();
+                refreshAllViews();
             }
         }
 
         function openModal(modalId) {
             document.getElementById(modalId).classList.remove('hidden');
-            if(modalId === 'woModal') updateWoSiteSelect();
-            if(modalId === 'billingModal') renderBillingTable();
+            if (modalId === 'woModal') {
+                updateWoSiteSelect();
+                const dateInput = document.getElementById('woDate');
+                if (dateInput && !dateInput.value) {
+                    dateInput.value = new Date().toISOString().split('T')[0];
+                }
+            }
+            if (modalId === 'billingModal') {
+                syncVendorFilterOptions();
+                renderBillingTable();
+            }
         }
         function closeModal(modalId) {
             document.getElementById(modalId).classList.add('hidden');
@@ -477,31 +526,39 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 
         function toggleConstructionPhase(val) {
             const container = document.getElementById('constructionPhaseContainer');
-            if(val === '施工中') {
+            if (val === '施工中') {
                 container.classList.remove('hidden');
             } else {
                 container.classList.add('hidden');
             }
         }
 
-        function renderBillingTable() {
+        function getFilteredBillingOrders() {
             const month = document.getElementById('filterMonth').value;
             const vendor = document.getElementById('filterVendor').value;
-            const tbody = document.getElementById('billingTableBody');
-            tbody.innerHTML = "";
-
-            let filtered = workOrders.filter(wo => {
-                const matchMonth = wo.date.startsWith(month);
+            return workOrders.filter(wo => {
+                const matchMonth = !month || (wo.date && wo.date.startsWith(month));
                 const matchVendor = (vendor === 'ALL' || wo.vendor === vendor);
                 return matchMonth && matchVendor;
             });
+        }
 
+        function renderBillingTable() {
+            const tbody = document.getElementById('billingTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = "";
+
+            const filtered = getFilteredBillingOrders();
             let totalWorkers = 0;
-            let totalCount = filtered.length;
+            const totalCount = filtered.length;
 
             filtered.forEach(wo => {
-                totalWorkers += parseInt(wo.workers || 0);
-                const statusColor = wo.status === '已審核歸檔' ? 'bg-emerald-950 text-emerald-300 border-emerald-800' : wo.status === '施工中' ? 'bg-sky-950 text-sky-300 border-sky-800' : 'bg-amber-950 text-amber-300 border-amber-800';
+                totalWorkers += parseInt(wo.workers || 0, 10);
+                const statusColor = wo.status === '已審核歸檔'
+                    ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+                    : wo.status === '施工中'
+                        ? 'bg-sky-950 text-sky-300 border-sky-800'
+                        : 'bg-amber-950 text-amber-300 border-amber-800';
                 tbody.innerHTML += `
                     <tr class="hover:bg-slate-900/60 transition font-mono">
                         <td class="p-3 font-bold text-slate-200">${wo.id}</td>
@@ -516,39 +573,33 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                 `;
             });
 
-            if(filtered.length === 0) {
+            if (filtered.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-500 font-mono">目前尚無符合條件的月份請款派工單資料</td></tr>`;
             }
 
             const estimatedAmount = totalWorkers * 3500;
-
             document.getElementById('statCount').textContent = totalCount + " 筆";
             document.getElementById('statWorkers').textContent = totalWorkers + " 人次";
             document.getElementById('statAmount').textContent = "NT$ " + estimatedAmount.toLocaleString();
         }
 
         function exportToExcel() {
-            const month = document.getElementById('filterMonth').value;
-            const vendor = document.getElementById('filterVendor').value;
+            const month = document.getElementById('filterMonth').value || "全部月份";
+            const filtered = getFilteredBillingOrders();
 
-            let filtered = workOrders.filter(wo => {
-                const matchMonth = wo.date.startsWith(month);
-                const matchVendor = (vendor === 'ALL' || wo.vendor === vendor);
-                return matchMonth && matchVendor;
-            });
-
-            if(filtered.length === 0) {
-                alert("目前無資料可供匯出！");
+            if (filtered.length === 0) {
+                alert("目前篩選條件下無派工單資料可供匯出！");
                 return;
             }
 
-            let excelData = filtered.map(wo => ({
+            const excelData = filtered.map(wo => ({
                 "派工單編號": wo.id,
                 "案場名稱": wo.site,
                 "施工區段": wo.zone,
                 "承攬廠商": wo.vendor,
                 "施工工項": wo.item,
-                "出工人數": wo.workers,
+                "出工人數": Number(wo.workers || 0),
+                "初估金額(元)": Number(wo.workers || 0) * 3500,
                 "現場負責人": wo.leader,
                 "施工日期": wo.date,
                 "派工單狀態": wo.status,
@@ -574,17 +625,19 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
             const statusText = isOp ? "營運中 (發電中)" : `施工中：${phase}`;
 
             sitesData.unshift({
-                id, name, status: statusText,
-                progress: isOp ? 100 : 50,
+                id,
+                name,
+                status: statusText,
+                progress: isOp ? 100 : 20,
                 kw: isOp ? 500.0 : 0,
-                temp: 27.0, do: 6.5,
+                temp: 27.0,
+                do: 6.5,
                 health: isOp ? "正常" : "施工中",
-                owner
+                owner,
+                woDriven: !isOp
             });
 
-            saveStoredData();
-            renderDashboardSites();
-            updateWoSiteSelect();
+            refreshAllViews();
             closeModal('siteModal');
             document.getElementById('siteForm').reset();
             document.getElementById('constructionPhaseContainer').classList.add('hidden');
@@ -595,28 +648,63 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
             const site = document.getElementById('woSiteSelect').value;
             const vendor = document.getElementById('woVendor').value.trim();
             const zone = document.getElementById('woZone').value.trim();
-            const workers = document.getElementById('woWorkers').value;
+            const workers = parseInt(document.getElementById('woWorkers').value, 10) || 1;
             const leader = document.getElementById('woLeader').value.trim();
             const item = document.getElementById('woItem').value.trim();
             const status = document.getElementById('woStatus').value;
             const beforeFile = document.getElementById('woBeforePhoto').files[0]?.name || "施工前照片.jpg";
             const afterFile = document.getElementById('woAfterPhoto').files[0]?.name || "施工後照片.jpg";
-            const today = new Date().toISOString().split('T')[0];
+            const chosenDate = document.getElementById('woDate').value || new Date().toISOString().split('T')[0];
 
             workOrders.unshift({
                 id: "WO-" + Math.floor(1000 + Math.random() * 9000),
-                site, vendor, zone, item, workers, leader, status, date: today,
-                beforeImg: beforeFile, afterImg: afterFile
+                site,
+                vendor,
+                zone,
+                item,
+                workers,
+                leader,
+                status,
+                date: chosenDate,
+                beforeImg: beforeFile,
+                afterImg: afterFile
             });
 
-            saveStoredData();
-            renderWorkOrders();
+            const targetSite = sitesData.find(s => s.name === site);
+            if (targetSite) {
+                targetSite.woDriven = true;
+            }
+
+            // 自動同步月份與廠商篩選，確保彙整表與匯出立即反映新派工單
+            const monthInput = document.getElementById('filterMonth');
+            if (monthInput && chosenDate.length >= 7) {
+                monthInput.value = chosenDate.slice(0, 7);
+            }
+            refreshAllViews();
+            document.getElementById('filterVendor').value = "ALL";
+            renderBillingTable();
+
             closeModal('woModal');
             document.getElementById('woForm').reset();
         }
 
+        function cycleWorkOrderStatus(woId) {
+            const order = ["施工中", "已完工待驗收", "已審核歸檔"];
+            const wo = workOrders.find(item => item.id === woId);
+            if (!wo) return;
+            const nextIdx = (order.indexOf(wo.status) + 1) % order.length;
+            wo.status = order[nextIdx];
+            refreshAllViews();
+        }
+
+        function deleteWorkOrder(woId) {
+            workOrders = workOrders.filter(item => item.id !== woId);
+            refreshAllViews();
+        }
+
         function updateWoSiteSelect() {
             const select = document.getElementById('woSiteSelect');
+            if (!select) return;
             select.innerHTML = "";
             sitesData.forEach(s => {
                 select.innerHTML += `<option value="${s.name}">${s.name} (${s.id})</option>`;
@@ -625,7 +713,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 
         function openDetailModal(siteId) {
             const site = sitesData.find(s => s.id === siteId);
-            if(!site) return;
+            if (!site) return;
             document.getElementById('detailSiteId').textContent = site.id;
             document.getElementById('detailSiteName').textContent = site.name;
             document.getElementById('detailKw').textContent = site.kw + " kW";
@@ -636,17 +724,19 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 
         function renderDashboardSites() {
             const grid = document.getElementById('site-grid');
+            if (!grid) return;
             grid.innerHTML = "";
             sitesData.forEach(site => {
-                const isOperating = site.progress === 100;
+                const isOperating = site.progress === 100 && !site.woDriven;
+                const relatedCount = workOrders.filter(wo => wo.site === site.name).length;
                 grid.innerHTML += `
                     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
-                        <div class="flex justify-between items-start">
+                        <div class="flex justify-between items-start gap-2">
                             <div>
                                 <span class="text-xs font-mono font-bold text-emerald-400 bg-emerald-950 border border-emerald-800/50 px-2.5 py-1 rounded-full">${site.id}</span>
                                 <h3 class="text-lg font-bold mt-2">${site.name}</h3>
                             </div>
-                            <span class="text-xs font-mono px-2.5 py-1 rounded-full ${isOperating ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-amber-950 text-amber-300 border border-amber-800'}">${site.status}</span>
+                            <span class="text-xs font-mono px-2.5 py-1 rounded-full ${site.progress === 100 ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-amber-950 text-amber-300 border border-amber-800'}">${site.status}</span>
                         </div>
                         ${isOperating ? `
                             <div class="grid grid-cols-2 gap-3 bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-sm">
@@ -663,15 +753,18 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                                     <div class="font-mono font-medium">${site.temp} °C</div>
                                 </div>
                                 <div>
-                                    <div class="text-slate-400 text-xs">設備狀態</div>
-                                    <div class="font-medium text-emerald-400 text-xs mt-1">${site.health}</div>
+                                    <div class="text-slate-400 text-xs">關聯派工單</div>
+                                    <div class="font-mono font-medium text-emerald-400 text-xs mt-1">${relatedCount} 筆 (${site.progress}%)</div>
                                 </div>
                             </div>
                         ` : `
                             <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-center space-y-2">
-                                <div class="text-xs text-slate-400">目前建置進度</div>
-                                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                                    <div class="bg-amber-500 h-full" style="width: ${site.progress}%"></div>
+                                <div class="flex justify-between text-xs text-slate-400 font-mono">
+                                    <span>建置／派工完成率</span>
+                                    <span>派工單 ${relatedCount} 筆</span>
+                                </div>
+                                <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                                    <div class="bg-amber-500 h-full transition-all duration-300" style="width: ${site.progress}%"></div>
                                 </div>
                                 <div class="text-xs font-mono text-amber-400 font-bold">${site.progress}% 完成</div>
                             </div>
@@ -686,14 +779,22 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 
         function renderWorkOrders() {
             const list = document.getElementById('work-order-list');
+            if (!list) return;
             list.innerHTML = "";
             workOrders.forEach(wo => {
-                const statusColor = wo.status === '已審核歸檔' ? 'bg-emerald-950 text-emerald-300 border-emerald-800' : wo.status === '施工中' ? 'bg-sky-950 text-sky-300 border-sky-800' : 'bg-amber-950 text-amber-300 border-amber-800';
+                const statusColor = wo.status === '已審核歸檔'
+                    ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+                    : wo.status === '施工中'
+                        ? 'bg-sky-950 text-sky-300 border-sky-800'
+                        : 'bg-amber-950 text-amber-300 border-amber-800';
                 list.innerHTML += `
                     <div class="bg-slate-950/60 border border-slate-800/80 p-3.5 rounded-xl space-y-2 text-xs">
-                        <div class="flex justify-between items-center">
+                        <div class="flex justify-between items-center gap-2">
                             <span class="font-bold text-slate-200 text-sm">${wo.item}</span>
-                            <span class="px-2.5 py-0.5 rounded-full font-mono border ${statusColor}">${wo.status}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="cycleWorkOrderStatus('${wo.id}')" title="點擊切換狀態" class="px-2.5 py-0.5 rounded-full font-mono border ${statusColor} cursor-pointer hover:brightness-110 transition">${wo.status}</button>
+                                <button onclick="deleteWorkOrder('${wo.id}')" title="刪除派工單" class="text-slate-500 hover:text-rose-400 px-1.5 py-0.5 transition"><i class="fa-solid fa-trash-can"></i></button>
+                            </div>
                         </div>
                         <div class="text-slate-400 font-mono grid grid-cols-2 gap-1">
                             <span>案場：${wo.site} (${wo.zone})</span>
@@ -908,7 +1009,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         pondFront.position.set(-3, 0.01, -13.5);
         groups[0].add(pondFront);
 
-        // 挖土機模型
         const excavator = new THREE.Group();
         const exTrackL = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 0.28), matTrack);
         exTrackL.position.set(0, 0.14, -0.52);
@@ -927,7 +1027,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         excavator.position.set(-14, 0.02, -6.2);
         gradingAnimGroup.add(excavator);
 
-        // 推土機模型
         const bulldozer = new THREE.Group();
         const bdTrackL = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.3, 0.3), matTrack);
         bdTrackL.position.set(0, 0.15, -0.55);
@@ -943,7 +1042,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         bulldozer.position.set(14, 0.02, -8.5);
         gradingAnimGroup.add(bulldozer);
 
-        // 2 排 × 7 支基樁（AB 軸、AA 軸各 7 支）
         const xs = [-12.50, -7.926, -3.352, 1.222, 5.796, 10.370, 12.657];
         const arrayStartX = -12.65;
         const arrayEndX = 12.857;
@@ -984,7 +1082,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           group.add(mesh);
         }
 
-        // 02. 基樁定位
         xs.forEach(x => {
           [abZ, aaZ].forEach(z => {
             const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 12), matMarker);
@@ -993,7 +1090,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           });
         });
 
-        // 03. 基樁打設
         xs.forEach(x => {
           [abZ, aaZ].forEach(z => {
             const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, pileTopY, 16), matPile);
@@ -1006,7 +1102,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           });
         });
 
-        // 04. 螺桿鎖固
         xs.forEach(x => {
           [abZ, aaZ].forEach(z => {
             [[-0.11, -0.11], [0.11, -0.11], [-0.11, 0.11], [0.11, 0.11]].forEach(([ox, oz]) => {
@@ -1027,7 +1122,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           });
         });
 
-        // 05. 鋼構支架
         xs.forEach(x => {
           const abFlange = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.36), matFlange);
           abFlange.position.set(x, flangeBaseY, abZ);
@@ -1071,7 +1165,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           addBeamAlignedSegment(groups[4], x, beamZStart, beamZEnd, 0, 0.16, 0.20, matSteel);
         });
 
-        // 06. 鋼構凜條
         purlinZs.forEach(z => {
           const py = getBeamY(z) + 0.15;
           const purlin = new THREE.Mesh(new THREE.BoxGeometry(arraySpanX, 0.11, 0.11), matPurlin);
@@ -1083,7 +1176,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           });
         });
 
-        // 07. 模組鎖固
         spanCentersX.forEach((cx, sIdx) => {
           const sw = spanWidthsX[sIdx] - 0.04;
           moduleRowsZ.forEach((mz) => {
@@ -1124,7 +1216,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           });
         });
 
-        // 08. DC結線
         spanCentersX.forEach((cx, sIdx) => {
           const sw = spanWidthsX[sIdx] - 0.12;
           moduleRowsZ.forEach(mz => {
@@ -1134,7 +1225,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           });
         });
 
-        // 09. DC串接
         spanCentersX.forEach((cx, sIdx) => {
           const sw = spanWidthsX[sIdx] - 0.08;
           purlinZs.forEach(z => {
@@ -1147,7 +1237,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           addBeamAlignedSegment(groups[8], x, beamZStart + 0.2, aaZ + 0.2, -0.09, 0.05, 0.05, matDC);
         });
 
-        // 10. 線槽安裝
         const aaBeamY = getBeamY(aaZ);
         const invSupportY = aaBeamY - 0.34;
         const invSupportZ = aaZ + 0.24;
@@ -1155,7 +1244,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         rearTray.position.set(arrayCenterX, invSupportY, invSupportZ);
         groups[9].add(rearTray);
 
-        // 11. INV安裝
         xs.slice(1, -1).forEach(x => {
           const invH = 0.56;
           const invY = invSupportY - 0.055 - invH * 0.5;
@@ -1176,7 +1264,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           groups[10].add(conduit);
         });
 
-        // 12. 步道安裝
         const walkwayY = aaBeamY - 0.62;
         const walkwayZ = aaZ + 0.95;
         xs.forEach(x => {
@@ -1213,7 +1300,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           groups[11].add(rib);
         }
 
-        // 13. 安全母鎖安裝
         const lifelineZ = walkwayZ - 0.24;
         const lifelineY = walkwayY + 0.48;
         xs.forEach(x => {
@@ -1227,7 +1313,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         lifeline.position.set(arrayCenterX, lifelineY, lifelineZ);
         groups[12].add(lifeline);
 
-        // PCU 站位置
         const pcuX = 21.5, pcuZ = 1.5;
         const padW = 6.2, padD = 4.6;
         const padY = 1.25;
@@ -1237,7 +1322,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         const frontEdgeZ = pcuZ - padD * 0.5;
         const backEdgeZ = pcuZ + padD * 0.5;
 
-        // 14. AC結線
         const nearestPileX = xs[xs.length - 1];
         const nearestPileZ = aaZ;
         const acHeader = new THREE.Mesh(new THREE.BoxGeometry(nearestPileX + 7.926, 0.075, 0.11), matAC);
@@ -1263,7 +1347,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         const acInPipe = new THREE.Mesh(new THREE.TubeGeometry(hdpeCurve, 28, 0.032, 8, false), matAC);
         groups[13].add(acInPipe);
 
-        // 15. PCU站基樁打設
         [
           [-2.4, -1.6], [0, -1.6], [2.4, -1.6],
           [-2.4, 1.6], [0, 1.6], [2.4, 1.6]
@@ -1273,7 +1356,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           groups[14].add(p);
         });
 
-        // 16. 平台水泥澆置
         const pad = new THREE.Mesh(new THREE.BoxGeometry(padW, 0.28, padD), matConcrete);
         pad.position.set(pcuX, padY, pcuZ);
         groups[15].add(pad);
@@ -1325,7 +1407,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         groundDown.position.set(pcuX + 0.20, padTopY * 0.5, pcuZ - 1.6);
         groups[15].add(groundDown);
 
-        // 17. 櫃體安裝
         const parallelCabZ = pcuZ - 0.35;
         const cabConfigs = [
           { ox: -1.95, oz: parallelCabZ, w: 1.05, h: 1.85, d: 1.15 },
@@ -1369,7 +1450,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         rearSignalRun.position.set(pcuX + 0.1, padTopY + 0.06, backEdgeZ - 0.32);
         groups[16].add(rearSignalRun);
 
-        // 18. AC進線
         const riserCurve = new THREE.CatmullRomCurve3([
           new THREE.Vector3(riserBaseX, 0.08, riserBaseZ),
           new THREE.Vector3(riserBaseX, padTopY * 0.5, riserBaseZ),
@@ -1382,7 +1462,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         const acIn = new THREE.Mesh(new THREE.TubeGeometry(riserCurve, 18, 0.03, 8, false), matAC);
         groups[17].add(acIn);
 
-        // 點選螺絲／螺栓查詢扭矩卡片
         const $torqueCard = document.getElementById('torqueCard');
         const $tqCode = document.getElementById('tqCode');
         const $tqTitle = document.getElementById('tqTitle');
@@ -1403,7 +1482,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
         const raycaster = new THREE.Raycaster();
         const pointer = new THREE.Vector2();
 
-        // UI 渲染與控制
         let cur = 0, playing = false, timer = null, stage0StartTime = null;
         const GRADING_ANIM_DURATION = 6.0;
         const $steps = document.getElementById('steps');
@@ -1459,7 +1537,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           }, 1800);
         };
 
-        // 以 camTarget 為中心的球面軌道鏡頭控制
         const VIEWS = {
           iso: { pos: [19, 16, 26], target: [4, 2.2, 0] },
           joint: { pos: [2.2, 2.5, 4.6], target: [0, 2.1, abZ] },
@@ -1596,8 +1673,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           camera.updateProjectionMatrix();
         };
 
-        renderDashboardSites();
-        renderWorkOrders();
+        refreshAllViews();
     </script>
 </body>
 </html>
