@@ -95,7 +95,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                 </div>
 
                 <div class="absolute right-4 bottom-4 font-mono text-[11px] text-slate-400 pointer-events-none hidden sm:block">
-                    點選黃色螺絲／螺栓看扭力 · 左鍵旋轉 · 滾輪縮放
+                    點選黃色螺絲／螺栓看扭力 · 左鍵軌道旋轉 · 右鍵/Shift平移 · 滾輪縮放
                 </div>
             </div>
 
@@ -116,12 +116,15 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 
         <!---------------- 模組二 & 三：多案場追蹤與 IoT 監控 ---------------->
         <section id="section-dashboard" class="col-span-12 hidden grid grid-cols-1 lg:grid-cols-12 h-full absolute inset-0 bg-slate-950 z-20 overflow-y-auto p-6 space-y-6">
-            <div class="col-span-12 flex justify-between items-center bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-lg">
+            <div class="col-span-12 flex flex-wrap justify-between items-center gap-3 bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-lg">
                 <div>
                     <h2 class="text-xl font-bold text-emerald-400">營運中案場與 IoT 即時監控</h2>
-                    <p class="text-slate-400 text-sm mt-0.5">即時追蹤各案場發電效能、水質溶氧狀況與施工派工單</p>
+                    <p class="text-slate-400 text-sm mt-0.5">即時追蹤各案場發電效能、水質溶氧狀況與施工派工單（已啟用本機自動儲存）</p>
                 </div>
-                <div class="flex gap-3">
+                <div class="flex gap-2.5">
+                    <button onclick="resetStoredData()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3.5 py-2 rounded-xl text-xs font-mono text-slate-300 transition flex items-center">
+                        <i class="fa-solid fa-rotate-left mr-1.5"></i> 重設預設資料
+                    </button>
                     <button onclick="openModal('siteModal')" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-xl text-sm font-medium transition flex items-center shadow-lg shadow-emerald-900/30 text-slate-950 font-bold">
                         <i class="fa-solid fa-plus mr-1.5"></i> 新增案場
                     </button>
@@ -188,8 +191,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                     <label class="block text-slate-400 text-xs mb-1">承攬廠商篩選</label>
                     <select id="filterVendor" onchange="renderBillingTable()" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-xs font-mono">
                         <option value="ALL">全部廠商</option>
-                        <option value="XX營造工程">XX營造工程</option>
-                        <option value="XX機電實業">XX機電實業</option>
+                        <option value="立誠營造工程">立誠營造工程</option>
+                        <option value="綠能機電實業">綠能機電實業</option>
                     </select>
                 </div>
                 <div class="flex items-end">
@@ -300,7 +303,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-slate-400 text-xs mb-1">承攬廠商名稱</label>
-                        <input type="text" id="woVendor" required placeholder="例: XX營造工程" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                        <input type="text" id="woVendor" required placeholder="例: 立誠營造工程" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-500">
                     </div>
                     <div>
                         <label class="block text-slate-400 text-xs mb-1">場域 / 施工區段</label>
@@ -391,6 +394,55 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
     </div>
 
     <script>
+        const STORAGE_KEYS = {
+            sites: "gr_ai_sites_v1",
+            workOrders: "gr_ai_workOrders_v1"
+        };
+
+        const DEFAULT_SITES = [
+            { id: "CY-001", name: "嘉義布袋示範案場", status: "營運中 (發電中)", progress: 100, kw: 480.2, temp: 27.1, do: 6.4, health: "正常", owner: "張工程師" },
+            { id: "TN-002", name: "台南七股光電漁場", status: "營運中 (發電中)", progress: 100, kw: 620.5, temp: 28.3, do: 5.8, health: "需注意 (逆變器溫升)", owner: "林主任" },
+            { id: "YL-003", name: "雲林口湖養殖專區", status: "施工中：主樑與V型斜撐組立", progress: 65, kw: 0, temp: 26.5, do: 6.9, health: "施工中", owner: "王工" }
+        ];
+
+        const DEFAULT_WORK_ORDERS = [
+            { id: "WO-2026-01", site: "雲林口湖養殖專區", vendor: "立誠營造工程", zone: "#1 ~ #20", item: "#42 鋼構組立與 V 型抗風斜撐鎖固", workers: 12, leader: "王工", status: "施工中", date: "2026-11-04", beforeImg: "施工前_地質夯實.jpg", afterImg: "施工後_鋼構立柱.jpg" },
+            { id: "WO-2026-02", site: "嘉義布袋示範案場", vendor: "綠能機電實業", zone: "#21 ~ #40", item: "B 區水下溶氧感測器校正與維護", workers: 4, leader: "張工程師", status: "已審核歸檔", date: "2026-11-03", beforeImg: "維護前_感測器附著物.jpg", afterImg: "維護後_校正完成.jpg" }
+        ];
+
+        function loadStoredArray(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (!raw) return fallback.map(item => ({ ...item }));
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : fallback.map(item => ({ ...item }));
+            } catch {
+                return fallback.map(item => ({ ...item }));
+            }
+        }
+
+        function saveStoredData() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.sites, JSON.stringify(sitesData));
+                localStorage.setItem(STORAGE_KEYS.workOrders, JSON.stringify(workOrders));
+            } catch (err) {
+                console.warn("無法寫入 localStorage:", err);
+            }
+        }
+
+        function resetStoredData() {
+            sitesData = DEFAULT_SITES.map(item => ({ ...item }));
+            workOrders = DEFAULT_WORK_ORDERS.map(item => ({ ...item }));
+            saveStoredData();
+            renderDashboardSites();
+            renderWorkOrders();
+            updateWoSiteSelect();
+            renderBillingTable();
+        }
+
+        let sitesData = loadStoredArray(STORAGE_KEYS.sites, DEFAULT_SITES);
+        let workOrders = loadStoredArray(STORAGE_KEYS.workOrders, DEFAULT_WORK_ORDERS);
+
         function switchMainTab(tab) {
             const animSec = document.getElementById('section-anim');
             const dashSec = document.getElementById('section-dashboard');
@@ -431,17 +483,6 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                 container.classList.add('hidden');
             }
         }
-
-        let sitesData = [
-            { id: "CY-001", name: "嘉義布袋示範案場", status: "營運中 (發電中)", progress: 100, kw: 480.2, temp: 27.1, do: 6.4, health: "正常", owner: "張工程師" },
-            { id: "TN-002", name: "台南七股光電漁場", status: "營運中 (發電中)", progress: 100, kw: 620.5, temp: 28.3, do: 5.8, health: "需注意 (逆變器溫升)", owner: "林主任" },
-            { id: "YL-003", name: "雲林口湖養殖專區", status: "施工中：主樑與V型斜撐組立", progress: 65, kw: 0, temp: 26.5, do: 6.9, health: "施工中", owner: "王工程師" }
-        ];
-
-        let workOrders = [
-            { id: "WO-2026-01", site: "雲林口湖養殖專區", vendor: "XX營造工程", zone: "#1 ~ #20", item: "#42 鋼構組立與 V 型抗風斜撐鎖固", workers: 12, leader: "王工程師", status: "施工中", date: "2026-11-04", beforeImg: "施工前_地質夯實.jpg", afterImg: "施工後_鋼構立柱.jpg" },
-            { id: "WO-2026-02", site: "嘉義布袋示範案場", vendor: "XX機電實業", zone: "#21 ~ #40", item: "B 區水下溶氧感測器校正與維護", workers: 4, leader: "張工程師", status: "已審核歸檔", date: "2026-11-03", beforeImg: "維護前_感測器附著物.jpg", afterImg: "維護後_校正完成.jpg" }
-        ];
 
         function renderBillingTable() {
             const month = document.getElementById('filterMonth').value;
@@ -541,7 +582,9 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                 owner
             });
 
+            saveStoredData();
             renderDashboardSites();
+            updateWoSiteSelect();
             closeModal('siteModal');
             document.getElementById('siteForm').reset();
             document.getElementById('constructionPhaseContainer').classList.add('hidden');
@@ -566,6 +609,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                 beforeImg: beforeFile, afterImg: afterFile
             });
 
+            saveStoredData();
             renderWorkOrders();
             closeModal('woModal');
             document.getElementById('woForm').reset();
@@ -1415,22 +1459,42 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           }, 1800);
         };
 
+        // 以 camTarget 為中心的球面軌道鏡頭控制
         const VIEWS = {
           iso: { pos: [19, 16, 26], target: [4, 2.2, 0] },
           joint: { pos: [2.2, 2.5, 4.6], target: [0, 2.1, abZ] },
           inv: { pos: [3.2, 4.8, 9.2], target: [0, walkwayY + 0.1, aaZ + 0.6] },
           pcu: { pos: [28, 8.8, 12.5], target: [pcuX, 2.2, pcuZ] }
         };
-        let camPos = new THREE.Vector3(...VIEWS.iso.pos);
         let camTarget = new THREE.Vector3(...VIEWS.iso.target);
+        const initOffset = new THREE.Vector3(...VIEWS.iso.pos).sub(camTarget);
+        let orbitRadius = initOffset.length();
+        let orbitYaw = Math.atan2(initOffset.x, initOffset.z);
+        let orbitPitch = Math.asin(Math.max(-0.95, Math.min(0.95, initOffset.y / Math.max(0.001, orbitRadius))));
+        let camPos = new THREE.Vector3(...VIEWS.iso.pos);
+
+        function updateCamPosFromOrbit() {
+          const clampedPitch = Math.max(-1.25, Math.min(1.35, orbitPitch));
+          orbitPitch = clampedPitch;
+          const horiz = Math.cos(orbitPitch) * orbitRadius;
+          camPos.set(
+            camTarget.x + Math.sin(orbitYaw) * horiz,
+            camTarget.y + Math.sin(orbitPitch) * orbitRadius,
+            camTarget.z + Math.cos(orbitYaw) * horiz
+          );
+        }
 
         document.querySelectorAll('.view-btn').forEach(btn => {
           btn.onclick = function () {
             document.querySelectorAll('.view-btn').forEach(b => b.className = "view-btn px-3 py-1.5 bg-slate-900/90 hover:bg-slate-800 text-xs rounded-md border border-slate-700 text-left font-mono");
             this.className = "view-btn px-3 py-1.5 bg-emerald-600 text-slate-950 font-bold text-xs rounded-md border border-slate-700 text-left font-mono";
             const v = VIEWS[this.dataset.v];
-            camPos.set(...v.pos);
             camTarget.set(...v.target);
+            const offset = new THREE.Vector3(...v.pos).sub(camTarget);
+            orbitRadius = Math.max(2.5, offset.length());
+            orbitYaw = Math.atan2(offset.x, offset.z);
+            orbitPitch = Math.asin(Math.max(-1.25, Math.min(1.35, offset.y / orbitRadius)));
+            updateCamPosFromOrbit();
           };
         });
 
@@ -1462,19 +1526,25 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
           movedDist += Math.hypot(dx, dy);
           if (isDragging) {
-            camPos.x -= dx * 0.04;
-            camPos.y = Math.max(1.5, camPos.y + dy * 0.04);
+            orbitYaw -= dx * 0.008;
+            orbitPitch = Math.max(-1.25, Math.min(1.35, orbitPitch + dy * 0.007));
+            updateCamPosFromOrbit();
           } else if (isPanning) {
-            camPos.x -= dx * 0.04;
-            camTarget.x -= dx * 0.04;
-            camPos.y += dy * 0.04;
-            camTarget.y += dy * 0.04;
+            const forward = new THREE.Vector3().subVectors(camTarget, camPos).normalize();
+            const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+            const panScale = orbitRadius * 0.0015;
+            const panDelta = new THREE.Vector3()
+              .addScaledVector(right, -dx * panScale)
+              .addScaledVector(new THREE.Vector3(0, 1, 0), dy * panScale);
+            camTarget.add(panDelta);
+            camPos.add(panDelta);
           }
           prev = { x: e.clientX, y: e.clientY };
         };
         canvas.onwheel = e => {
           e.preventDefault();
-          camPos.z = Math.max(2.5, Math.min(80, camPos.z + e.deltaY * 0.03));
+          orbitRadius = Math.max(2.5, Math.min(95, orbitRadius + e.deltaY * 0.025));
+          updateCamPosFromOrbit();
         };
 
         const clock = new THREE.Clock();
@@ -1509,12 +1579,13 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
             gradingAnimGroup.visible = false;
           }
 
-          camera.position.lerp(camPos, 0.08);
+          camera.position.lerp(camPos, 0.12);
           camera.lookAt(camTarget);
           renderer.render(scene, camera);
         }
 
         go(17);
+        updateCamPosFromOrbit();
         animate();
 
         window.onresize = () => {
