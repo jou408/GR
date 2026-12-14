@@ -1589,54 +1589,70 @@ setInterval(simulateIoT, 3000);
           };
         });
 
-        let isDragging = false, isPanning = false, movedDist = 0, prev = { x: 0, y: 0 };
-        canvas.onmousedown = e => {
-          isPanning = (e.button === 2 || e.shiftKey);
-          isDragging = !isPanning;
-          movedDist = 0;
-          prev = { x: e.clientX, y: e.clientY };
-        };
-        canvas.oncontextmenu = e => e.preventDefault();
-        window.onmouseup = e => {
-          if ((isDragging || isPanning) && movedDist < 5 && e.button === 0) {
-            const rect = canvas.getBoundingClientRect();
-            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-            raycaster.setFromCamera(pointer, camera);
-            const visibleFasteners = clickableFasteners.filter(m => m.userData.group && m.userData.group.visible);
-            const hits = raycaster.intersectObjects(visibleFasteners, false);
-            if (hits.length > 0) {
-              showFastenerSpec(hits[0].object.userData.fastenerKey);
-            }
-          }
-          isDragging = false;
-          isPanning = false;
-        };
-        canvas.onmousemove = e => {
-          if (!isDragging && !isPanning) return;
-          const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
-          movedDist += Math.hypot(dx, dy);
-          if (isDragging) {
-            orbitYaw -= dx * 0.008;
-            orbitPitch = Math.max(-1.25, Math.min(1.35, orbitPitch + dy * 0.007));
-            updateCamPosFromOrbit();
-          } else if (isPanning) {
-            const forward = new THREE.Vector3().subVectors(camTarget, camPos).normalize();
-            const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
-            const panScale = orbitRadius * 0.0015;
-            const panDelta = new THREE.Vector3()
-              .addScaledVector(right, -dx * panScale)
-              .addScaledVector(new THREE.Vector3(0, 1, 0), dy * panScale);
-            camTarget.add(panDelta);
-            camPos.add(panDelta);
-          }
-          prev = { x: e.clientX, y: e.clientY };
-        };
-        canvas.onwheel = e => {
-          e.preventDefault();
-          orbitRadius = Math.max(2.5, Math.min(95, orbitRadius + e.deltaY * 0.025));
-          updateCamPosFromOrbit();
-        };
+       // ===== 取代範圍：從 `let isDragging = false, isPanning = false` 一路到 `canvas.onwheel = e => {...};` 結尾 =====
+canvas.style.touchAction = 'none';
+canvas.oncontextmenu = e => e.preventDefault();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pts = new Map();
+let mode = null, movedDist = 0, lastPinch = 0;
+const pinchDist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+
+function pickFastener(e) {
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const visible = clickableFasteners.filter(m => m.userData.group && m.userData.group.visible);
+  const hits = raycaster.intersectObjects(visible, false);
+  if (hits.length) showFastenerSpec(hits[0].object.userData.fastenerKey);
+}
+
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  movedDist = 0;
+  if (pts.size >= 2) { mode = 'pinch'; lastPinch = pinchDist(); }
+  else mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+});
+canvas.addEventListener('pointermove', e => {
+  const p = pts.get(e.pointerId);
+  if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (mode === 'pinch' && pts.size >= 2) {
+    const d = pinchDist();
+    orbitRadius = clamp(orbitRadius * (lastPinch / d), 2.5, 95);
+    lastPinch = d; movedDist += 10;
+    updateCamPosFromOrbit();
+    return;
+  }
+  movedDist += Math.hypot(dx, dy);
+  if (mode === 'orbit') {
+    orbitYaw -= dx * 0.008;
+    orbitPitch = clamp(orbitPitch + dy * 0.007, -1.25, 1.35);
+    updateCamPosFromOrbit();
+  } else if (mode === 'pan') {
+    const forward = new THREE.Vector3().subVectors(camTarget, camPos).normalize();
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+    const s = orbitRadius * 0.0015;
+    const delta = new THREE.Vector3().addScaledVector(right, -dx * s).addScaledVector(new THREE.Vector3(0, 1, 0), dy * s);
+    camTarget.add(delta); camPos.add(delta);
+  }
+});
+const endPointer = e => {
+  if (!pts.has(e.pointerId)) return;
+  const isTap = e.type === 'pointerup' && pts.size === 1 && movedDist < 5 && e.button === 0 && mode === 'orbit';
+  pts.delete(e.pointerId);
+  if (isTap) pickFastener(e);
+  mode = pts.size === 0 ? null : 'orbit';
+};
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.onwheel = e => {
+  e.preventDefault();
+  orbitRadius = clamp(orbitRadius + e.deltaY * 0.025, 2.5, 95);
+  updateCamPosFromOrbit();
+};
 
         const clock = new THREE.Clock();
         function animate() {
