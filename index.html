@@ -138,17 +138,10 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                     </div>
                     <div class="h-48 bg-slate-950/80 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-end relative overflow-hidden shadow-inner">
                         <div class="absolute top-3 left-4 text-xs font-mono text-slate-400">功率曲線 (kW) - 嘉義布袋示範案場</div>
-                        <div class="flex items-end justify-between h-28 gap-2 pt-6">
-                            <div class="bg-emerald-500/20 border-t border-emerald-400 w-full rounded-t" style="height: 30%"></div>
-                            <div class="bg-emerald-500/30 border-t border-emerald-400 w-full rounded-t" style="height: 50%"></div>
-                            <div class="bg-emerald-500/50 border-t border-emerald-400 w-full rounded-t" style="height: 75%"></div>
-                            <div class="bg-emerald-500/80 border-t border-emerald-400 w-full rounded-t" style="height: 95%"></div>
-                            <div class="bg-emerald-500/90 border-t border-emerald-400 w-full rounded-t" style="height: 85%"></div>
-                            <div class="bg-emerald-500/60 border-t border-emerald-400 w-full rounded-t" style="height: 60%"></div>
-                            <div class="bg-emerald-500/40 border-t border-emerald-400 w-full rounded-t" style="height: 35%"></div>
-                        </div>
+                        <div class="flex items-end justify-between h-28 gap-2 pt-6">id="powerBars"
+                            </div>
                         <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-2">
-                            <span>08:00</span><span>10:00</span><span>12:00 (峰值)</span><span>14:00</span><span>16:00</span><span>18:00</span>
+                            <span>← 較早</span><span>最近取樣 (每 3 秒) →</span>
                         </div>
                     </div>
                 </div>
@@ -180,7 +173,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-950 p-4 rounded-xl border border-slate-800">
                 <div>
                     <label class="block text-slate-400 text-xs mb-1">統計月份</label>
-                    <input type="month" id="filterMonth" value="2026-11" onchange="renderBillingTable()" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-xs font-mono">
+                    <input type="month" id="filterMonth" onchange="renderBillingTable()" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-xs font-mono">
                 </div>
                 <div>
                     <label class="block text-slate-400 text-xs mb-1">承攬廠商篩選</label>
@@ -209,7 +202,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                 </div>
                 <div class="bg-slate-950/80 border border-slate-800 p-4 rounded-xl">
                     <div class="text-slate-400 text-xs">初估請款結算總額</div>
-                    <div id="statAmount" class="text-2xl font-bold font-mono text-amber-400 mt-1">NT$ 0</div>
+                    <div id="statAmount" <div id="statPending" class="text-[10px] text-slate-500 mt-1"></div> class="text-2xl font-bold font-mono text-amber-400 mt-1">NT$ 0</div>
                 </div>
             </div>
 
@@ -380,7 +373,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
                     <div class="font-bold text-sm text-slate-200">智慧增氧機遠端控制</div>
                     <div class="flex items-center justify-between text-xs">
                         <span class="text-slate-400">變頻增氧機群組 A (4台)</span>
-                        <button onclick="alert('已發送遠端啟動指令：增氧機運轉速率調至 80%')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold rounded-lg transition">遠端啟動</button>
+                        <button id="aeratorBtn" onclick="toggleAerator()">遠端啟動</button>('已發送遠端啟動指令：增氧機運轉速率調至 80%')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold rounded-lg transition">遠端啟動</button>
+                        <span id="aeratorLog" class="text-[10px] text-slate-500"></span>
                     </div>
                     <div class="flex items-center justify-between text-xs border-t border-slate-800/80 pt-2">
                         <span class="text-slate-400">AI 水質自動預警防護</span>
@@ -1657,6 +1651,7 @@ canvas.onwheel = e => {
         const clock = new THREE.Clock();
         function animate() {
           requestAnimationFrame(animate);
+          if (document.getElementById('section-anim').classList.contains('hidden')) return;
           const t = clock.getElapsedTime();
           const nowSec = performance.now() * 0.001;
 
