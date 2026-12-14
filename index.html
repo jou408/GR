@@ -396,18 +396,18 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 
     <script>
         const STORAGE_KEYS = {
-            sites: "gr_ai_sites_v3",
-            workOrders: "gr_ai_workOrders_v3"
+            sites: "gr_ai_sites_v4",
+            workOrders: "gr_ai_workOrders_v4"
         };
 
         const DEFAULT_SITES = [
             { id: "CY-001", name: "嘉義布袋示範案場", status: "營運中 (發電中)", progress: 100, kw: 480.2, temp: 27.1, do: 6.4, health: "正常", owner: "張工程師", woDriven: false },
             { id: "TN-002", name: "台南七股光電漁場", status: "營運中 (發電中)", progress: 100, kw: 620.5, temp: 28.3, do: 5.8, health: "需注意 (逆變器溫升)", owner: "林主任", woDriven: false },
-            { id: "YL-003", name: "雲林口湖養殖專區", status: "施工中：主樑與V型斜撐組立", progress: 65, kw: 0, temp: 26.5, do: 6.9, health: "施工中", owner: "王工程師", woDriven: true }
+            { id: "YL-003", name: "雲林口湖養殖專區", status: "施工中：主樑與V型斜撐組立", progress: 65, kw: 0, temp: 26.5, do: 6.9, health: "施工中", owner: "王工", woDriven: true }
         ];
 
         const DEFAULT_WORK_ORDERS = [
-            { id: "WO-2026-01", site: "雲林口湖養殖專區", vendor: "XX營造工程", zone: "#1 ~ #20", item: "#42 鋼構組立與 V 型抗風斜撐鎖固", workers: 12, leader: "王工程師", status: "施工中", date: "2026-11-04", beforeImg: "施工前_地質夯實.jpg", afterImg: "施工後_鋼構立柱.jpg" },
+            { id: "WO-2026-01", site: "雲林口湖養殖專區", vendor: "XX營造工程", zone: "#1 ~ #20", item: "#42 鋼構組立與 V 型抗風斜撐鎖固", workers: 12, leader: "王工", status: "施工中", date: "2026-11-04", beforeImg: "施工前_地質夯實.jpg", afterImg: "施工後_鋼構立柱.jpg" },
             { id: "WO-2026-02", site: "嘉義布袋示範案場", vendor: "XX綠能機電實業", zone: "#21 ~ #40", item: "B 區水下溶氧感測器校正與維護", workers: 4, leader: "張工程師", status: "已審核歸檔", date: "2026-11-03", beforeImg: "維護前_感測器附著物.jpg", afterImg: "維護後_校正完成.jpg" }
         ];
 
@@ -824,7 +824,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           { name: "線槽安裝", phase: "DC 系統", note: "沿主樑下方與後側匯流軸安裝線槽，整齊收束線纜。" },
           { name: "INV安裝", phase: "DC 系統", note: "支撐鋼構下移至適當高度，INV 機體上移並鎖固於該支撐鋼構上，含垂接線管與 M12 螺栓點位。" },
           { name: "步道安裝", phase: "安全與走道", note: "由 AA 側立柱外伸 600mm 挑梁配 630mm 小斜撐，鎖上長橫梁、走道檩條、M8 螺栓點位與走道鋼板網。" },
-          { name: "安全母鎖安裝", phase: "安全與走道", note: "於走道上方與預留孔位安裝扣環與安全母索。" },
+          { name: "安全母鎖安裝", phase: "安全與走道", note: "於走道上方主樑尾端預留孔位安裝扣環並穿設安全母索。" },
           { name: "AC結線", phase: "AC 與 PCU 站", note: "INV 交流側結線匯集至離 PCU 站最近基樁，再由該基樁下方走 HDPE 軟管拉 AC 線至 PCU 站。" },
           { name: "PCU站基樁打設", phase: "AC 與 PCU 站", note: "於 PCU 站區完成高架支撐基樁打設。" },
           { name: "平台水泥澆置", phase: "AC 與 PCU 站", note: "澆置混凝土平台、左側樓梯、菱格網圍籬與前緣基樁旁（+0.2）接地系統。" },
@@ -1299,15 +1299,21 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
           groups[11].add(rib);
         }
 
-        const lifelineZ = walkwayZ - 0.24;
-        const lifelineY = walkwayY + 0.48;
+        // 13. 安全母鎖安裝：鎖環緊連上方主樑尾端鋼構底面預留孔位，安全母索穿過扣環
+        const lifelineZ = beamZEnd - 0.08;
+        const beamEndCenterY = getBeamY(lifelineZ);
+        const lifelineY = beamEndCenterY - 0.15;
         xs.forEach(x => {
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.011, 8, 16), matSteel);
+          const lug = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.06, 0.045), matSteel);
+          lug.position.set(x, beamEndCenterY - 0.10, lifelineZ);
+          groups[12].add(lug);
+
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.040, 0.011, 8, 16), matSteel);
           ring.position.set(x, lifelineY, lifelineZ);
           ring.rotation.y = Math.PI / 2;
           groups[12].add(ring);
         });
-        const lifeline = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, arraySpanX, 8), matLifeline);
+        const lifeline = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, arraySpanX, 8), matLifeline);
         lifeline.rotation.z = Math.PI / 2;
         lifeline.position.set(arrayCenterX, lifelineY, lifelineZ);
         groups[12].add(lifeline);
