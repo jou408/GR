@@ -395,420 +395,420 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
     </div>
 
     <script>
-        const STORAGE_KEYS = {
-            sites: "gr_ai_sites_v6",
-            workOrders: "gr_ai_workOrders_v6"
-        };
+       // ===== 取代範圍：從 `const STORAGE_KEYS = {` 一路到 renderWorkOrders() 函式結尾（3D 工序區塊「// ===== 18 道施工工序」之前）=====
+const STORAGE_KEYS = { sites: "gr_ai_sites_v7", workOrders: "gr_ai_workOrders_v7" }; // v7：資料結構已改（siteId），不沿用舊存檔
+const DEFAULT_RATE = 3500;
+const VENDOR_RATES = { /* 例: "XX營造工程": 3800 */ };   // 各廠商單價，未設定則用 DEFAULT_RATE
+const rateOf = v => VENDOR_RATES[v] ?? DEFAULT_RATE;
+const DO_ALERT = 4.0;                                      // 溶氧預警門檻 mg/L
+const PHASE_BASE = {
+  "基樁定位與打樁工程": 10, "立柱安裝與底盤螺桿固定": 30,
+  "主樑、V型斜撐與走道挑梁組立": 50, "檩條鋪設與安全母索安裝": 70, "太陽能光電模組與逆變器架設": 85
+};
+const STATUS_ORDER = ["施工中", "已完工待驗收", "已審核歸檔"];
+const STATUS_WEIGHT = { "施工中": 40, "已完工待驗收": 80, "已審核歸檔": 100 };
+const MODAL_IDS = ['billingModal', 'siteModal', 'woModal', 'detailModal'];
 
-        const DEFAULT_SITES = [
-            { id: "CY-001", name: "嘉義布袋示範案場", status: "營運中 (發電中)", progress: 100, kw: 480.2, temp: 27.1, do: 6.4, health: "正常", owner: "張工程師", woDriven: false },
-            { id: "TN-002", name: "台南七股光電漁場", status: "營運中 (發電中)", progress: 100, kw: 620.5, temp: 28.3, do: 5.8, health: "需注意 (逆變器溫升)", owner: "林主任", woDriven: false },
-            { id: "YL-003", name: "雲林口湖養殖專區", status: "施工中：主樑與V型斜撐組立", progress: 65, kw: 0, temp: 26.5, do: 6.9, health: "施工中", owner: "王工", woDriven: true }
-        ];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
 
-        const DEFAULT_WORK_ORDERS = [
-            { id: "WO-2026-01", site: "雲林口湖養殖專區", vendor: "XX營造工程", zone: "#1 ~ #20", item: "#42 鋼構組立與 V 型抗風斜撐鎖固", workers: 12, leader: "王工", status: "施工中", date: "2026-11-04", beforeImg: "施工前_地質夯實.jpg", afterImg: "施工後_鋼構立柱.jpg" },
-            { id: "WO-2026-02", site: "嘉義布袋示範案場", vendor: "XX綠能機電實業", zone: "#21 ~ #40", item: "B 區水下溶氧感測器校正與維護", workers: 4, leader: "張工程師", status: "已審核歸檔", date: "2026-11-03", beforeImg: "維護前_感測器附著物.jpg", afterImg: "維護後_校正完成.jpg" }
-        ];
+const DEFAULT_SITES = [
+  { id: "CY-001", name: "嘉義布袋示範案場", status: "營運中 (發電中)", progress: 100, kw: 480.2, temp: 27.1, do: 6.4, health: "正常", owner: "張工程師", constructing: false },
+  { id: "TN-002", name: "台南七股光電漁場", status: "營運中 (發電中)", progress: 100, kw: 620.5, temp: 28.3, do: 5.8, health: "需注意 (逆變器溫升)", owner: "林主任", constructing: false },
+  { id: "YL-003", name: "雲林口湖養殖專區", status: "施工中：主樑、V型斜撐與走道挑梁組立", progress: 50, kw: 0, temp: 26.5, do: 6.9, health: "施工中", owner: "王工", constructing: true, phase: "主樑、V型斜撐與走道挑梁組立", phaseBase: 50 }
+];
+const DEFAULT_WORK_ORDERS = [
+  { id: "WO-2026-01", siteId: "YL-003", vendor: "XX營造工程", zone: "#1 ~ #20", item: "#42 鋼構組立與 V 型抗風斜撐鎖固", workers: 12, leader: "王工", status: "施工中", date: "2026-11-04", beforeImg: "施工前_地質夯實.jpg", afterImg: "施工後_鋼構立柱.jpg" },
+  { id: "WO-2026-02", siteId: "CY-001", vendor: "XX綠能機電實業", zone: "#21 ~ #40", item: "B 區水下溶氧感測器校正與維護", workers: 4, leader: "張工程師", status: "已審核歸檔", date: "2026-11-03", beforeImg: "維護前_感測器附著物.jpg", afterImg: "維護後_校正完成.jpg" }
+];
 
-        const STATUS_WEIGHT = {
-            "施工中": 40,
-            "已完工待驗收": 80,
-            "已審核歸檔": 100
-        };
+function loadStoredArray(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) ? parsed : clone(fallback);
+  } catch { return clone(fallback); }
+}
+function saveStoredData() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.sites, JSON.stringify(sitesData));
+    localStorage.setItem(STORAGE_KEYS.workOrders, JSON.stringify(workOrders));
+  } catch (err) { console.warn("無法寫入 localStorage:", err); }
+}
+let sitesData = loadStoredArray(STORAGE_KEYS.sites, DEFAULT_SITES);
+let workOrders = loadStoredArray(STORAGE_KEYS.workOrders, DEFAULT_WORK_ORDERS);
 
-        function loadStoredArray(key, fallback) {
-            try {
-                const raw = localStorage.getItem(key);
-                if (!raw) return fallback.map(item => ({ ...item }));
-                const parsed = JSON.parse(raw);
-                return Array.isArray(parsed) ? parsed : fallback.map(item => ({ ...item }));
-            } catch {
-                return fallback.map(item => ({ ...item }));
-            }
-        }
+const siteById = id => sitesData.find(s => s.id === id);
+const siteName = id => siteById(id)?.name ?? `(已刪除案場 ${id})`;
 
-        function saveStoredData() {
-            try {
-                localStorage.setItem(STORAGE_KEYS.sites, JSON.stringify(sitesData));
-                localStorage.setItem(STORAGE_KEYS.workOrders, JSON.stringify(workOrders));
-            } catch (err) {
-                console.warn("無法寫入 localStorage:", err);
-            }
-        }
+function toast(msg, type = 'ok') {
+  let box = document.getElementById('toastBox');
+  if (!box) { box = document.createElement('div'); box.id = 'toastBox'; box.className = 'fixed top-4 right-4 z-[100] space-y-2'; document.body.appendChild(box); }
+  const t = document.createElement('div');
+  t.className = `px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl border ${type === 'warn' ? 'bg-amber-950 text-amber-300 border-amber-700' : 'bg-emerald-950 text-emerald-300 border-emerald-700'}`;
+  t.textContent = msg;
+  box.appendChild(t);
+  setTimeout(() => t.remove(), 2800);
+}
 
-        let sitesData = loadStoredArray(STORAGE_KEYS.sites, DEFAULT_SITES);
-        let workOrders = loadStoredArray(STORAGE_KEYS.workOrders, DEFAULT_WORK_ORDERS);
+// 施工中案場：進度 = 階段基準值 + (100 - 基準值) × 派工平均完成權重；營運中案場不受派工單影響
+function syncSiteProgressFromWorkOrders() {
+  sitesData.forEach(s => {
+    if (!s.constructing) return;
+    const rel = workOrders.filter(w => w.siteId === s.id);
+    const base = s.phaseBase ?? 0;
+    if (!rel.length) { s.progress = base; return; }
+    const avg = rel.reduce((a, w) => a + (STATUS_WEIGHT[w.status] ?? 40), 0) / rel.length;
+    s.progress = Math.round(base + (100 - base) * avg / 100);
+    const done = rel.filter(w => w.status === "已審核歸檔").length;
+    s.status = s.progress === 100 ? "派工完成 (待併網／驗收)" : `施工中：${s.phase || ""} · 派工完成 ${done}/${rel.length} 筆`;
+  });
+}
 
-        function syncSiteProgressFromWorkOrders() {
-            sitesData.forEach(site => {
-                const related = workOrders.filter(wo => wo.site === site.name);
-                if (related.length > 0 && (site.woDriven || site.progress < 100)) {
-                    const sum = related.reduce((acc, wo) => acc + (STATUS_WEIGHT[wo.status] ?? 40), 0);
-                    site.progress = Math.round(sum / related.length);
-                    site.woDriven = true;
-                    const doneCount = related.filter(wo => wo.status === "已審核歸檔").length;
-                    site.status = site.progress === 100
-                        ? "派工完成 (待併網／驗收)"
-                        : `施工中：派工完成 ${doneCount}/${related.length} 筆`;
-                }
-            });
-        }
+function defaultMonth() {
+  const d = new Date();
+  const cur = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  if (workOrders.some(w => w.date?.startsWith(cur))) return cur;
+  const latest = workOrders.map(w => w.date || "").sort().pop();
+  return latest ? latest.slice(0, 7) : cur;
+}
 
-        function syncVendorFilterOptions() {
-            const select = document.getElementById('filterVendor');
-            if (!select) return;
-            const currentVal = select.value || "ALL";
-            const vendors = Array.from(new Set(workOrders.map(wo => wo.vendor).filter(Boolean)));
-            select.innerHTML = `<option value="ALL">全部廠商</option>` +
-                vendors.map(v => `<option value="${v}">${v}</option>`).join("");
-            if (vendors.includes(currentVal) || currentVal === "ALL") {
-                select.value = currentVal;
-            }
-        }
+function syncVendorFilterOptions() {
+  const select = document.getElementById('filterVendor');
+  if (!select) return;
+  const cur = select.value || "ALL";
+  const vendors = [...new Set(workOrders.map(w => w.vendor).filter(Boolean))];
+  select.innerHTML = `<option value="ALL">全部廠商</option>` + vendors.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+  select.value = (cur === "ALL" || vendors.includes(cur)) ? cur : "ALL";
+}
 
-        function refreshAllViews() {
-            syncSiteProgressFromWorkOrders();
-            saveStoredData();
-            renderDashboardSites();
-            renderWorkOrders();
-            updateWoSiteSelect();
-            syncVendorFilterOptions();
-            renderBillingTable();
-        }
+function refreshAllViews(save = true) {
+  syncSiteProgressFromWorkOrders();
+  if (save) saveStoredData();
+  renderDashboardSites();
+  renderWorkOrders();
+  updateWoSiteSelect();
+  syncVendorFilterOptions();
+  renderBillingTable();
+}
 
-        function resetStoredData() {
-            sitesData = DEFAULT_SITES.map(item => ({ ...item }));
-            workOrders = DEFAULT_WORK_ORDERS.map(item => ({ ...item }));
-            document.getElementById('filterMonth').value = "2026-11";
-            document.getElementById('filterVendor').value = "ALL";
-            refreshAllViews();
-        }
+function resetStoredData() {
+  if (!confirm("確定要重設為預設資料？目前的案場與派工單將被覆蓋。")) return;
+  sitesData = clone(DEFAULT_SITES);
+  workOrders = clone(DEFAULT_WORK_ORDERS);
+  document.getElementById('filterMonth').value = defaultMonth();
+  document.getElementById('filterVendor').value = "ALL";
+  seedKwHistory();
+  refreshAllViews();
+}
 
-        function switchMainTab(tab) {
-            const animSec = document.getElementById('section-anim');
-            const dashSec = document.getElementById('section-dashboard');
-            const btnAnim = document.getElementById('btn-tab-anim');
-            const btnDash = document.getElementById('btn-tab-dashboard');
+function switchMainTab(tab) {
+  const isAnim = tab === 'anim';
+  document.getElementById('section-anim').classList.toggle('hidden', !isAnim);
+  document.getElementById('section-dashboard').classList.toggle('hidden', isAnim);
+  const on = "px-4 py-2 bg-emerald-600 rounded-lg text-sm font-medium transition hover:bg-emerald-500 shadow-lg shadow-emerald-900/35 text-slate-950 font-bold";
+  const off = "px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm font-medium transition hover:bg-slate-700 text-slate-300";
+  document.getElementById('btn-tab-anim').className = isAnim ? on : off;
+  document.getElementById('btn-tab-dashboard').className = isAnim ? off : on;
+  if (isAnim) window.dispatchEvent(new Event('resize')); else refreshAllViews(false); // 切頁不需要重寫存檔
+}
 
-            if (tab === 'anim') {
-                animSec.classList.remove('hidden');
-                dashSec.classList.add('hidden');
-                btnAnim.className = "px-4 py-2 bg-emerald-600 rounded-lg text-sm font-medium transition hover:bg-emerald-500 shadow-lg shadow-emerald-900/35 text-slate-950 font-bold";
-                btnDash.className = "px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm font-medium transition hover:bg-slate-700 text-slate-300";
-                window.dispatchEvent(new Event('resize'));
-            } else {
-                animSec.classList.add('hidden');
-                dashSec.classList.remove('hidden');
-                btnDash.className = "px-4 py-2 bg-emerald-600 rounded-lg text-sm font-medium transition hover:bg-emerald-500 shadow-lg shadow-emerald-900/35 text-slate-950 font-bold";
-                btnAnim.className = "px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm font-medium transition hover:bg-slate-700 text-slate-300";
-                refreshAllViews();
-            }
-        }
+function openModal(id) {
+  document.getElementById(id).classList.remove('hidden');
+  if (id === 'woModal') {
+    updateWoSiteSelect();
+    const d = document.getElementById('woDate');
+    if (d && !d.value) d.value = new Date().toISOString().split('T')[0];
+  }
+  if (id === 'billingModal') { syncVendorFilterOptions(); renderBillingTable(); }
+}
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') MODAL_IDS.forEach(closeModal); });
+MODAL_IDS.forEach(id => document.getElementById(id).addEventListener('mousedown', e => { if (e.target.id === id) closeModal(id); }));
 
-        function openModal(modalId) {
-            document.getElementById(modalId).classList.remove('hidden');
-            if (modalId === 'woModal') {
-                updateWoSiteSelect();
-                const dateInput = document.getElementById('woDate');
-                if (dateInput && !dateInput.value) {
-                    dateInput.value = new Date().toISOString().split('T')[0];
-                }
-            }
-            if (modalId === 'billingModal') {
-                syncVendorFilterOptions();
-                renderBillingTable();
-            }
-        }
-        function closeModal(modalId) {
-            document.getElementById(modalId).classList.add('hidden');
-        }
+function toggleConstructionPhase(val) {
+  document.getElementById('constructionPhaseContainer').classList.toggle('hidden', val !== '施工中');
+}
 
-        function toggleConstructionPhase(val) {
-            const container = document.getElementById('constructionPhaseContainer');
-            if (val === '施工中') {
-                container.classList.remove('hidden');
-            } else {
-                container.classList.add('hidden');
-            }
-        }
+// ---------- 請款 ----------
+function getFilteredBillingOrders() {
+  const month = document.getElementById('filterMonth').value;
+  const vendor = document.getElementById('filterVendor').value;
+  return workOrders.filter(w => (!month || w.date?.startsWith(month)) && (vendor === 'ALL' || w.vendor === vendor));
+}
+const statusClass = s => s === '已審核歸檔' ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+  : s === '施工中' ? 'bg-sky-950 text-sky-300 border-sky-800' : 'bg-amber-950 text-amber-300 border-amber-800';
 
-        function getFilteredBillingOrders() {
-            const month = document.getElementById('filterMonth').value;
-            const vendor = document.getElementById('filterVendor').value;
-            return workOrders.filter(wo => {
-                const matchMonth = !month || (wo.date && wo.date.startsWith(month));
-                const matchVendor = (vendor === 'ALL' || wo.vendor === vendor);
-                return matchMonth && matchVendor;
-            });
-        }
+function renderBillingTable() {
+  const tbody = document.getElementById('billingTableBody');
+  if (!tbody) return;
+  const list = getFilteredBillingOrders();
+  let workers = 0, settled = 0, pending = 0;
+  list.forEach(w => {
+    const n = Number(w.workers) || 0;
+    workers += n;
+    if (w.status === '已審核歸檔') settled += n * rateOf(w.vendor); else pending += n * rateOf(w.vendor);
+  });
+  tbody.innerHTML = list.length ? list.map(w => `
+    <tr class="hover:bg-slate-900/60 transition font-mono">
+      <td class="p-3 font-bold text-slate-200">${esc(w.id)}</td>
+      <td class="p-3">${esc(siteName(w.siteId))}<br><span class="text-[10px] text-slate-400">${esc(w.zone)}</span></td>
+      <td class="p-3">${esc(w.vendor)}</td>
+      <td class="p-3 font-sans">${esc(w.item)}</td>
+      <td class="p-3 text-center font-bold text-emerald-400">${esc(w.workers)} 人</td>
+      <td class="p-3">${esc(w.leader)}</td>
+      <td class="p-3 text-slate-400">${esc(w.date)}</td>
+      <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full border ${statusClass(w.status)} text-[10px]">${esc(w.status)}</span></td>
+    </tr>`).join("")
+    : `<tr><td colspan="8" class="p-8 text-center text-slate-500 font-mono">目前尚無符合條件的月份請款派工單資料</td></tr>`;
+  document.getElementById('statCount').textContent = list.length + " 筆";
+  document.getElementById('statWorkers').textContent = workers + " 人次";
+  document.getElementById('statAmount').textContent = "NT$ " + settled.toLocaleString();
+  const p = document.getElementById('statPending');
+  if (p) p.textContent = `僅計「已審核歸檔」；待結算 NT$ ${pending.toLocaleString()}`;
+}
 
-        function renderBillingTable() {
-            const tbody = document.getElementById('billingTableBody');
-            if (!tbody) return;
-            tbody.innerHTML = "";
+function exportToExcel() {
+  const month = document.getElementById('filterMonth').value || "全部月份";
+  const list = getFilteredBillingOrders();
+  if (!list.length) { toast("目前篩選條件下無派工單資料可供匯出", 'warn'); return; }
+  const rows = list.map(w => {
+    const n = Number(w.workers) || 0, ok = w.status === '已審核歸檔';
+    return {
+      "派工單編號": w.id, "案場名稱": siteName(w.siteId), "施工區段": w.zone, "承攬廠商": w.vendor,
+      "施工工項": w.item, "出工人數": n, "單價(元/人次)": rateOf(w.vendor),
+      "可請款金額(元)": ok ? n * rateOf(w.vendor) : 0, "待結算金額(元)": ok ? 0 : n * rateOf(w.vendor),
+      "現場負責人": w.leader, "施工日期": w.date, "派工單狀態": w.status,
+      "施工前照片": w.beforeImg, "施工後照片": w.afterImg
+    };
+  });
+  rows.push({
+    "派工單編號": "合計", "出工人數": rows.reduce((a, r) => a + r["出工人數"], 0),
+    "可請款金額(元)": rows.reduce((a, r) => a + r["可請款金額(元)"], 0),
+    "待結算金額(元)": rows.reduce((a, r) => a + r["待結算金額(元)"], 0)
+  });
+  const ws = XLSX.utils.json_to_sheet(rows);
+  ws['!cols'] = [12, 20, 12, 16, 32, 8, 12, 14, 14, 12, 12, 14, 22, 22].map(wch => ({ wch }));
 
-            const filtered = getFilteredBillingOrders();
-            let totalWorkers = 0;
-            const totalCount = filtered.length;
+  const byVendor = {};
+  list.forEach(w => {
+    const v = byVendor[w.vendor] ??= { "承攬廠商": w.vendor, "派工單數": 0, "出工人次": 0, "可請款金額(元)": 0, "待結算金額(元)": 0 };
+    const n = Number(w.workers) || 0;
+    v["派工單數"]++; v["出工人次"] += n;
+    v[w.status === '已審核歸檔' ? "可請款金額(元)" : "待結算金額(元)"] += n * rateOf(w.vendor);
+  });
+  const ws2 = XLSX.utils.json_to_sheet(Object.values(byVendor));
+  ws2['!cols'] = [20, 10, 10, 16, 16].map(wch => ({ wch }));
 
-            filtered.forEach(wo => {
-                totalWorkers += parseInt(wo.workers || 0, 10);
-                const statusColor = wo.status === '已審核歸檔'
-                    ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
-                    : wo.status === '施工中'
-                        ? 'bg-sky-950 text-sky-300 border-sky-800'
-                        : 'bg-amber-950 text-amber-300 border-amber-800';
-                tbody.innerHTML += `
-                    <tr class="hover:bg-slate-900/60 transition font-mono">
-                        <td class="p-3 font-bold text-slate-200">${wo.id}</td>
-                        <td class="p-3">${wo.site}<br><span class="text-[10px] text-slate-400">${wo.zone}</span></td>
-                        <td class="p-3">${wo.vendor}</td>
-                        <td class="p-3 font-sans">${wo.item}</td>
-                        <td class="p-3 text-center font-bold text-emerald-400">${wo.workers} 人</td>
-                        <td class="p-3">${wo.leader}</td>
-                        <td class="p-3 text-slate-400">${wo.date}</td>
-                        <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full border ${statusColor} text-[10px]">${wo.status}</span></td>
-                    </tr>
-                `;
-            });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, `${month} 請款明細`);
+  XLSX.utils.book_append_sheet(wb, ws2, "依廠商小計");
+  XLSX.writeFile(wb, `AISystem_${month}_請款彙整報表.xlsx`);
+  toast("已匯出請款報表");
+}
 
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-500 font-mono">目前尚無符合條件的月份請款派工單資料</td></tr>`;
-            }
+// ---------- 新增案場 / 派工單 ----------
+function handleNewSite(e) {
+  e.preventDefault();
+  const id = document.getElementById('newSiteId').value.trim();
+  if (sitesData.some(s => s.id.toLowerCase() === id.toLowerCase())) { toast(`案場編號 ${id} 已存在`, 'warn'); return; }
+  const name = document.getElementById('newSiteName').value.trim();
+  const isOp = document.getElementById('newSiteStatus').value.includes("營運中");
+  const phase = document.getElementById('newSitePhase').value;
+  const owner = document.getElementById('newSiteOwner').value.trim();
+  sitesData.unshift(isOp
+    ? { id, name, status: "營運中 (發電中)", progress: 100, kw: 500.0, temp: 27.0, do: 6.5, health: "正常", owner, constructing: false }
+    : { id, name, status: `施工中：${phase}`, progress: PHASE_BASE[phase] ?? 0, kw: 0, temp: 27.0, do: 6.5, health: "施工中", owner, constructing: true, phase, phaseBase: PHASE_BASE[phase] ?? 0 });
+  refreshAllViews();
+  closeModal('siteModal');
+  document.getElementById('siteForm').reset();
+  document.getElementById('constructionPhaseContainer').classList.add('hidden');
+}
 
-            const estimatedAmount = totalWorkers * 3500;
-            document.getElementById('statCount').textContent = totalCount + " 筆";
-            document.getElementById('statWorkers').textContent = totalWorkers + " 人次";
-            document.getElementById('statAmount').textContent = "NT$ " + estimatedAmount.toLocaleString();
-        }
+function handleNewWO(e) {
+  e.preventDefault();
+  let id;
+  do { id = "WO-" + Math.floor(1000 + Math.random() * 9000); } while (workOrders.some(w => w.id === id));
+  const date = document.getElementById('woDate').value || new Date().toISOString().split('T')[0];
+  workOrders.unshift({
+    id, siteId: document.getElementById('woSiteSelect').value,
+    vendor: document.getElementById('woVendor').value.trim(),
+    zone: document.getElementById('woZone').value.trim(),
+    item: document.getElementById('woItem').value.trim(),
+    workers: parseInt(document.getElementById('woWorkers').value, 10) || 1,
+    leader: document.getElementById('woLeader').value.trim(),
+    status: document.getElementById('woStatus').value, date,
+    beforeImg: document.getElementById('woBeforePhoto').files[0]?.name || "施工前照片.jpg",
+    afterImg: document.getElementById('woAfterPhoto').files[0]?.name || "施工後照片.jpg"
+  });
+  document.getElementById('filterMonth').value = date.slice(0, 7);
+  refreshAllViews();
+  document.getElementById('filterVendor').value = "ALL";
+  renderBillingTable();
+  closeModal('woModal');
+  document.getElementById('woForm').reset();
+}
 
-        function exportToExcel() {
-            const month = document.getElementById('filterMonth').value || "全部月份";
-            const filtered = getFilteredBillingOrders();
+function cycleWorkOrderStatus(id) {
+  const w = workOrders.find(x => x.id === id);
+  if (!w) return;
+  w.status = STATUS_ORDER[(STATUS_ORDER.indexOf(w.status) + 1) % STATUS_ORDER.length];
+  refreshAllViews();
+}
+function deleteWorkOrder(id) {
+  if (!confirm(`確定刪除派工單 ${id}？`)) return;
+  workOrders = workOrders.filter(x => x.id !== id);
+  refreshAllViews();
+  toast(`已刪除 ${id}`, 'warn');
+}
+function updateWoSiteSelect() {
+  const sel = document.getElementById('woSiteSelect');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = sitesData.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.id)})</option>`).join("");
+  if (cur && siteById(cur)) sel.value = cur;
+}
 
-            if (filtered.length === 0) {
-                alert("目前篩選條件下無派工單資料可供匯出！");
-                return;
-            }
+// 事件委派：取代 inline onclick，id 含特殊字元也不會壞
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const { action, id } = el.dataset;
+  if (action === 'detail') openDetailModal(id);
+  else if (action === 'cycle') cycleWorkOrderStatus(id);
+  else if (action === 'delete') deleteWorkOrder(id);
+});
 
-            const excelData = filtered.map(wo => ({
-                "派工單編號": wo.id,
-                "案場名稱": wo.site,
-                "施工區段": wo.zone,
-                "承攬廠商": wo.vendor,
-                "施工工項": wo.item,
-                "出工人數": Number(wo.workers || 0),
-                "初估金額(元)": Number(wo.workers || 0) * 3500,
-                "現場負責人": wo.leader,
-                "施工日期": wo.date,
-                "派工單狀態": wo.status,
-                "施工前照片": wo.beforeImg,
-                "施工後照片": wo.afterImg
-            }));
+// ---------- 詳細面板與增氧機 ----------
+let currentDetailId = null;
+const isDoLow = s => !s.constructing && s.do < DO_ALERT;
 
-            const worksheet = XLSX.utils.json_to_sheet(excelData);
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, worksheet, `${month} 請款明細`);
-            XLSX.writeFile(workbook, `AISystem_${month}_請款彙整報表.xlsx`);
-        }
+function renderDetail() {
+  const s = siteById(currentDetailId);
+  if (!s) return;
+  document.getElementById('detailSiteId').textContent = s.id;
+  document.getElementById('detailSiteName').textContent = s.name;
+  document.getElementById('detailKw').textContent = s.kw + " kW";
+  const d = document.getElementById('detailDo');
+  d.textContent = s.do + " mg/L";
+  d.className = `text-base font-bold mt-1 ${isDoLow(s) ? 'text-rose-400' : 'text-sky-400'}`;
+  document.getElementById('detailTemp').textContent = s.temp + " °C";
+  const on = !!s.aerator?.on;
+  const btn = document.getElementById('aeratorBtn');
+  if (btn) {
+    btn.textContent = on ? "遠端停止" : "遠端啟動";
+    btn.className = `px-3 py-1.5 font-bold rounded-lg transition text-slate-950 ${on ? 'bg-rose-400 hover:bg-rose-300' : 'bg-emerald-600 hover:bg-emerald-500'}`;
+  }
+  const log = document.getElementById('aeratorLog');
+  if (log) log.textContent = s.aerator?.at ? `${on ? '運轉中' : '已停止'} · 最後操作 ${s.aerator.at}` : '尚無操作紀錄';
+}
+function openDetailModal(id) {
+  if (!siteById(id)) return;
+  currentDetailId = id;
+  renderDetail();
+  openModal('detailModal');
+}
+function toggleAerator() {
+  const s = siteById(currentDetailId);
+  if (!s) return;
+  s.aerator = { on: !s.aerator?.on, at: new Date().toLocaleString('zh-TW', { hour12: false }) };
+  saveStoredData();
+  renderDetail();
+  toast(s.aerator.on ? `${s.id} 增氧機已啟動` : `${s.id} 增氧機已停止`);
+}
 
-        function handleNewSite(e) {
-            e.preventDefault();
-            const id = document.getElementById('newSiteId').value.trim();
-            const name = document.getElementById('newSiteName').value.trim();
-            const statusType = document.getElementById('newSiteStatus').value;
-            const phase = document.getElementById('newSitePhase').value;
-            const owner = document.getElementById('newSiteOwner').value.trim();
+// ---------- 渲染 ----------
+function renderDashboardSites() {
+  const grid = document.getElementById('site-grid');
+  if (!grid) return;
+  grid.innerHTML = sitesData.map(s => {
+    const n = workOrders.filter(w => w.siteId === s.id).length;
+    const low = isDoLow(s), warn = !s.constructing && /注意/.test(s.health || "");
+    const border = low ? 'border-rose-600/70' : warn ? 'border-amber-600/60' : 'border-slate-800';
+    const badge = s.constructing ? '' : low
+      ? `<div class="text-xs font-bold text-rose-300 bg-rose-950 border border-rose-800 rounded-lg px-2.5 py-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>溶氧偏低 (&lt; ${DO_ALERT} mg/L)，建議啟動增氧機</div>`
+      : warn ? `<div class="text-xs font-bold text-amber-300 bg-amber-950 border border-amber-800 rounded-lg px-2.5 py-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${esc(s.health)}</div>`
+      : `<div class="text-xs text-emerald-300"><i class="fa-solid fa-circle-check mr-1"></i>設備狀態：${esc(s.health)}</div>`;
+    const body = s.constructing ? `
+      <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-center space-y-2">
+        <div class="flex justify-between text-xs text-slate-400 font-mono"><span>建置／派工完成率</span><span>派工單 ${n} 筆</span></div>
+        <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden"><div class="bg-amber-500 h-full transition-all duration-300" style="width:${s.progress}%"></div></div>
+        <div class="text-xs font-mono text-amber-400 font-bold">${s.progress}% 完成</div>
+      </div>` : `
+      <div class="grid grid-cols-2 gap-3 bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-sm">
+        <div><div class="text-slate-400 text-xs">即時發電功率</div><div class="text-lg font-mono font-bold text-emerald-400">${s.kw} kW</div></div>
+        <div><div class="text-slate-400 text-xs">水質溶氧量</div><div class="text-lg font-mono font-bold ${low ? 'text-rose-400' : 'text-sky-400'}">${s.do} mg/L</div></div>
+        <div><div class="text-slate-400 text-xs">水溫</div><div class="font-mono font-medium">${s.temp} °C</div></div>
+        <div><div class="text-slate-400 text-xs">關聯派工單</div><div class="font-mono font-medium text-emerald-400 text-xs mt-1">${n} 筆</div></div>
+      </div>`;
+    return `
+    <div class="bg-slate-900 border ${border} rounded-2xl p-6 space-y-4 shadow-xl">
+      <div class="flex justify-between items-start gap-2">
+        <div><span class="text-xs font-mono font-bold text-emerald-400 bg-emerald-950 border border-emerald-800/50 px-2.5 py-1 rounded-full">${esc(s.id)}</span>
+        <h3 class="text-lg font-bold mt-2">${esc(s.name)}</h3></div>
+        <span class="text-xs font-mono px-2.5 py-1 rounded-full ${s.progress === 100 ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-amber-950 text-amber-300 border border-amber-800'}">${esc(s.status)}</span>
+      </div>
+      ${body}${badge}
+      <button data-action="detail" data-id="${esc(s.id)}" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-center">
+        <i class="fa-solid fa-chart-line mr-1.5 text-emerald-400"></i> 查看詳細 IoT 數據與設備控制</button>
+    </div>`;
+  }).join("");
+}
 
-            const isOp = statusType.includes("營運中");
-            const statusText = isOp ? "營運中 (發電中)" : `施工中：${phase}`;
+function renderWorkOrders() {
+  const list = document.getElementById('work-order-list');
+  if (!list) return;
+  list.innerHTML = workOrders.map(w => `
+    <div class="bg-slate-950/60 border border-slate-800/80 p-3.5 rounded-xl space-y-2 text-xs">
+      <div class="flex justify-between items-center gap-2">
+        <span class="font-bold text-slate-200 text-sm">${esc(w.item)}</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button data-action="cycle" data-id="${esc(w.id)}" title="點擊切換狀態" class="px-2.5 py-0.5 rounded-full font-mono border ${statusClass(w.status)} cursor-pointer hover:brightness-110 transition">${esc(w.status)}</button>
+          <button data-action="delete" data-id="${esc(w.id)}" title="刪除派工單" class="text-slate-500 hover:text-rose-400 px-1.5 py-0.5 transition"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
+      </div>
+      <div class="text-slate-400 font-mono grid grid-cols-2 gap-1">
+        <span>案場：${esc(siteName(w.siteId))} (${esc(w.zone)})</span><span>廠商：${esc(w.vendor)}</span>
+        <span>出工：${esc(w.workers)}人 ｜ 負責人：${esc(w.leader)}</span><span>日期：${esc(w.date)}</span>
+      </div>
+      <div class="text-[11px] text-slate-400 flex gap-3 pt-1 border-t border-slate-800/80 font-mono">
+        <span><i class="fa-solid fa-image text-emerald-400 mr-1"></i>前：${esc(w.beforeImg)}</span>
+        <span><i class="fa-solid fa-image text-sky-400 mr-1"></i>後：${esc(w.afterImg)}</span>
+      </div>
+    </div>`).join("");
+}
 
-            sitesData.unshift({
-                id,
-                name,
-                status: statusText,
-                progress: isOp ? 100 : 20,
-                kw: isOp ? 500.0 : 0,
-                temp: 27.0,
-                do: 6.5,
-                health: isOp ? "正常" : "施工中",
-                owner,
-                woDriven: !isOp
-            });
+// ---------- IoT 模擬（每 3 秒；僅更新畫面，不寫入存檔）----------
+const kwHistory = [];
+function seedKwHistory() {
+  const base = siteById("CY-001")?.kw ?? 480;
+  kwHistory.length = 0;
+  for (let i = 0; i < 7; i++) kwHistory.push(+(base + (Math.random() - 0.5) * 60).toFixed(1));
+}
+function renderPowerChart() {
+  const box = document.getElementById('powerBars');
+  if (!box) return;
+  const max = Math.max(700, ...kwHistory);
+  box.innerHTML = kwHistory.map(v => `<div class="bg-emerald-500/60 border-t border-emerald-400 w-full rounded-t transition-all duration-500" style="height:${Math.round(v / max * 100)}%" title="${v} kW"></div>`).join("");
+}
+function simulateIoT() {
+  const jitter = (v, amp, lo, hi) => +Math.min(hi, Math.max(lo, v + (Math.random() - 0.5) * amp)).toFixed(1);
+  sitesData.forEach(s => {
+    if (s.constructing) return;
+    s.kw = jitter(s.kw, 24, 0, 900);
+    s.temp = jitter(s.temp, 0.4, 20, 35);
+    s.do = jitter(s.do + (s.aerator?.on ? 0.08 : -0.02), 0.3, 2.5, 9);
+  });
+  const ref = siteById("CY-001");
+  if (ref) { kwHistory.push(ref.kw); kwHistory.shift(); }
+  renderPowerChart();
+  if (!document.getElementById('section-dashboard').classList.contains('hidden')) renderDashboardSites();
+  if (!document.getElementById('detailModal').classList.contains('hidden')) renderDetail();
+}
 
-            refreshAllViews();
-            closeModal('siteModal');
-            document.getElementById('siteForm').reset();
-            document.getElementById('constructionPhaseContainer').classList.add('hidden');
-        }
-
-        function handleNewWO(e) {
-            e.preventDefault();
-            const site = document.getElementById('woSiteSelect').value;
-            const vendor = document.getElementById('woVendor').value.trim();
-            const zone = document.getElementById('woZone').value.trim();
-            const workers = parseInt(document.getElementById('woWorkers').value, 10) || 1;
-            const leader = document.getElementById('woLeader').value.trim();
-            const item = document.getElementById('woItem').value.trim();
-            const status = document.getElementById('woStatus').value;
-            const beforeFile = document.getElementById('woBeforePhoto').files[0]?.name || "施工前照片.jpg";
-            const afterFile = document.getElementById('woAfterPhoto').files[0]?.name || "施工後照片.jpg";
-            const chosenDate = document.getElementById('woDate').value || new Date().toISOString().split('T')[0];
-
-            workOrders.unshift({
-                id: "WO-" + Math.floor(1000 + Math.random() * 9000),
-                site,
-                vendor,
-                zone,
-                item,
-                workers,
-                leader,
-                status,
-                date: chosenDate,
-                beforeImg: beforeFile,
-                afterImg: afterFile
-            });
-
-            const targetSite = sitesData.find(s => s.name === site);
-            if (targetSite) {
-                targetSite.woDriven = true;
-            }
-
-            const monthInput = document.getElementById('filterMonth');
-            if (monthInput && chosenDate.length >= 7) {
-                monthInput.value = chosenDate.slice(0, 7);
-            }
-            refreshAllViews();
-            document.getElementById('filterVendor').value = "ALL";
-            renderBillingTable();
-
-            closeModal('woModal');
-            document.getElementById('woForm').reset();
-        }
-
-        function cycleWorkOrderStatus(woId) {
-            const order = ["施工中", "已完工待驗收", "已審核歸檔"];
-            const wo = workOrders.find(item => item.id === woId);
-            if (!wo) return;
-            const nextIdx = (order.indexOf(wo.status) + 1) % order.length;
-            wo.status = order[nextIdx];
-            refreshAllViews();
-        }
-
-        function deleteWorkOrder(woId) {
-            workOrders = workOrders.filter(item => item.id !== woId);
-            refreshAllViews();
-        }
-
-        function updateWoSiteSelect() {
-            const select = document.getElementById('woSiteSelect');
-            if (!select) return;
-            select.innerHTML = "";
-            sitesData.forEach(s => {
-                select.innerHTML += `<option value="${s.name}">${s.name} (${s.id})</option>`;
-            });
-        }
-
-        function openDetailModal(siteId) {
-            const site = sitesData.find(s => s.id === siteId);
-            if (!site) return;
-            document.getElementById('detailSiteId').textContent = site.id;
-            document.getElementById('detailSiteName').textContent = site.name;
-            document.getElementById('detailKw').textContent = site.kw + " kW";
-            document.getElementById('detailDo').textContent = site.do + " mg/L";
-            document.getElementById('detailTemp').textContent = site.temp + " °C";
-            openModal('detailModal');
-        }
-
-        function renderDashboardSites() {
-            const grid = document.getElementById('site-grid');
-            if (!grid) return;
-            grid.innerHTML = "";
-            sitesData.forEach(site => {
-                const isOperating = site.progress === 100 && !site.woDriven;
-                const relatedCount = workOrders.filter(wo => wo.site === site.name).length;
-                grid.innerHTML += `
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
-                        <div class="flex justify-between items-start gap-2">
-                            <div>
-                                <span class="text-xs font-mono font-bold text-emerald-400 bg-emerald-950 border border-emerald-800/50 px-2.5 py-1 rounded-full">${site.id}</span>
-                                <h3 class="text-lg font-bold mt-2">${site.name}</h3>
-                            </div>
-                            <span class="text-xs font-mono px-2.5 py-1 rounded-full ${site.progress === 100 ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-amber-950 text-amber-300 border border-amber-800'}">${site.status}</span>
-                        </div>
-                        ${isOperating ? `
-                            <div class="grid grid-cols-2 gap-3 bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-sm">
-                                <div>
-                                    <div class="text-slate-400 text-xs">即時發電功率</div>
-                                    <div class="text-lg font-mono font-bold text-emerald-400">${site.kw} kW</div>
-                                </div>
-                                <div>
-                                    <div class="text-slate-400 text-xs">水質溶氧量</div>
-                                    <div class="text-lg font-mono font-bold text-sky-400">${site.do} mg/L</div>
-                                </div>
-                                <div>
-                                    <div class="text-slate-400 text-xs">水溫</div>
-                                    <div class="font-mono font-medium">${site.temp} °C</div>
-                                </div>
-                                <div>
-                                    <div class="text-slate-400 text-xs">關聯派工單</div>
-                                    <div class="font-mono font-medium text-emerald-400 text-xs mt-1">${relatedCount} 筆 (${site.progress}%)</div>
-                                </div>
-                            </div>
-                        ` : `
-                            <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-center space-y-2">
-                                <div class="flex justify-between text-xs text-slate-400 font-mono">
-                                    <span>建置／派工完成率</span>
-                                    <span>派工單 ${relatedCount} 筆</span>
-                                </div>
-                                <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
-                                    <div class="bg-amber-500 h-full transition-all duration-300" style="width: ${site.progress}%"></div>
-                                </div>
-                                <div class="text-xs font-mono text-amber-400 font-bold">${site.progress}% 完成</div>
-                            </div>
-                        `}
-                        <button onclick="openDetailModal('${site.id}')" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-center">
-                            <i class="fa-solid fa-chart-line mr-1.5 text-emerald-400"></i> 查看詳細 IoT 數據與設備控制
-                        </button>
-                    </div>
-                `;
-            });
-        }
-
-        function renderWorkOrders() {
-            const list = document.getElementById('work-order-list');
-            if (!list) return;
-            list.innerHTML = "";
-            workOrders.forEach(wo => {
-                const statusColor = wo.status === '已審核歸檔'
-                    ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
-                    : wo.status === '施工中'
-                        ? 'bg-sky-950 text-sky-300 border-sky-800'
-                        : 'bg-amber-950 text-amber-300 border-amber-800';
-                list.innerHTML += `
-                    <div class="bg-slate-950/60 border border-slate-800/80 p-3.5 rounded-xl space-y-2 text-xs">
-                        <div class="flex justify-between items-center gap-2">
-                            <span class="font-bold text-slate-200 text-sm">${wo.item}</span>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button onclick="cycleWorkOrderStatus('${wo.id}')" title="點擊切換狀態" class="px-2.5 py-0.5 rounded-full font-mono border ${statusColor} cursor-pointer hover:brightness-110 transition">${wo.status}</button>
-                                <button onclick="deleteWorkOrder('${wo.id}')" title="刪除派工單" class="text-slate-500 hover:text-rose-400 px-1.5 py-0.5 transition"><i class="fa-solid fa-trash-can"></i></button>
-                            </div>
-                        </div>
-                        <div class="text-slate-400 font-mono grid grid-cols-2 gap-1">
-                            <span>案場：${wo.site} (${wo.zone})</span>
-                            <span>廠商：${wo.vendor}</span>
-                            <span>出工：${wo.workers}人 ｜ 負責人：${wo.leader}</span>
-                            <span>日期：${wo.date}</span>
-                        </div>
-                        <div class="text-[11px] text-slate-400 flex gap-3 pt-1 border-t border-slate-800/80 font-mono">
-                            <span><i class="fa-solid fa-image text-emerald-400 mr-1"></i>前：${wo.beforeImg}</span>
-                            <span><i class="fa-solid fa-image text-sky-400 mr-1"></i>後：${wo.afterImg}</span>
-                        </div>
-                    </div>
-                `;
-            });
-        }
+document.getElementById('filterMonth').value = defaultMonth();
+seedKwHistory();
+setInterval(simulateIoT, 3000);
 
         // ================= 18 道施工工序 3D 模型與扭矩查詢核心 =================
         const STAGES = [
